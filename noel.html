@@ -1,0 +1,992 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Đổi quà Noel — SOF</title>
+<meta name="description" content="Secret Santa của team SOF: ghi danh, quay xem mình tặng ai, rồi tối Thứ 5 24/12 cùng khui quà nha!">
+<meta property="og:title" content="Đổi quà Noel · SOF">
+<meta property="og:description" content="Tối Thứ 5, 24/12 lúc 18:30. Vào ghi danh và quay xem bạn làm ông già Noel cho ai nè! 🎅">
+<meta name="theme-color" content="#0B1A12">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230F2A1D'/%3E%3Cpath d='M16 5l7 11h-4l5 8H8l5-8H9z' fill='%2334A065'/%3E%3Ccircle cx='16' cy='5' r='2.4' fill='%23E8B95A'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;1,9..144,500;1,9..144,700&family=Martian+Mono:wght@300;400;600&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#0B1A12;
+  --pine:#0F2A1D;
+  --pine-2:#163B29;
+  --spruce:#1F5138;
+  --holly:#C8102E;
+  --berry:#E5394F;
+  --gold:#E8B95A;
+  --gold-soft:#F3D9A0;
+  --snow:#F7F3EA;
+  --chalk:#E9EDF2;
+  --ash:#9AA79F;
+  --lime:#D6FF3F;
+  --hair:rgba(233,237,242,.14);
+  --serif:"Fraunces",Georgia,serif;
+  --mono:"Martian Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --body:"Instrument Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --gutter:clamp(20px,5vw,72px);
+}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+body{
+  margin:0;min-height:100svh;display:flex;flex-direction:column;
+  background:var(--ink);color:var(--chalk);
+  font-family:var(--body);font-size:16px;line-height:1.55;
+  -webkit-font-smoothing:antialiased;overflow-x:hidden;
+}
+a{color:inherit}
+button{font:inherit}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px;border-radius:4px}
+
+/* ── masthead (matches the other pages) ──── */
+.masthead{
+  position:relative;z-index:3;
+  display:flex;align-items:center;justify-content:space-between;gap:16px;
+  padding:clamp(18px,2.4vw,26px) var(--gutter);background:var(--ink);
+}
+.masthead :focus-visible{outline-color:var(--lime)}
+.brand{display:flex;align-items:center;gap:clamp(16px,2.6vw,28px);min-width:0}
+.mark{display:flex;align-items:center;gap:9px;font-family:var(--mono);font-size:11px;font-weight:600;letter-spacing:.22em;text-decoration:none}
+.mark::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--lime)}
+.nav{display:flex;flex-wrap:wrap;gap:6px clamp(14px,2vw,22px);padding-left:clamp(16px,2.6vw,28px);border-left:1px solid var(--hair);font-family:var(--mono);font-size:10px;letter-spacing:.18em;text-transform:uppercase}
+.nav a{color:var(--ash);text-decoration:none;padding-block:3px;border-bottom:1px solid transparent;transition:color .2s ease,border-color .2s ease}
+.nav a:hover{color:var(--chalk)}
+.nav a[aria-current="page"]{color:var(--chalk);border-color:var(--gold)}
+.whereabouts{font-family:var(--mono);font-size:10px;font-weight:300;letter-spacing:.2em;color:var(--ash);text-transform:uppercase;text-align:right}
+@media (max-width:720px){.whereabouts{display:none}}
+
+/* ── hero ─────────────────────────────────── */
+.hero{
+  position:relative;overflow:hidden;
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;
+  gap:clamp(28px,4vw,64px);
+  padding:clamp(32px,6vh,72px) var(--gutter) clamp(48px,8vh,96px);
+  background:
+    radial-gradient(55% 60% at 10% 0%,rgba(200,16,46,.28) 0%,transparent 70%),
+    radial-gradient(50% 55% at 100% 100%,rgba(232,185,90,.16) 0%,transparent 70%),
+    linear-gradient(180deg,var(--pine) 0%,var(--ink) 100%);
+}
+@media (max-width:980px){.hero{grid-template-columns:minmax(0,1fr)}}
+.snow{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+.hero > :not(.snow){position:relative;z-index:1}
+
+.badge{
+  display:inline-flex;align-items:center;gap:10px;margin:0 0 22px;
+  padding:7px 14px;border:1px solid rgba(232,185,90,.4);border-radius:999px;
+  font-family:var(--mono);font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--gold-soft);
+}
+.badge::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--berry);box-shadow:0 0 0 4px rgba(229,57,79,.2)}
+h1{
+  margin:0;font-family:var(--serif);font-weight:700;line-height:.95;letter-spacing:-.02em;
+  font-size:clamp(48px,8vw,104px);color:var(--snow);
+}
+h1 em{font-style:italic;color:var(--gold)}
+h1 .tail{display:block;margin-top:14px;font-size:.36em;font-weight:500;font-style:italic;letter-spacing:0;color:var(--ash)}
+.lede{max-width:46ch;margin:22px 0 0;font-size:clamp(16px,1.4vw,18px);color:#C9D3CC}
+
+.facts{list-style:none;margin:28px 0 0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--hair);border:1px solid var(--hair);border-radius:16px;overflow:hidden;max-width:520px}
+.facts li{padding:14px 16px;background:rgba(11,26,18,.72)}
+.facts .k{display:block;font-family:var(--mono);font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:var(--ash)}
+.facts .v{display:block;margin-top:4px;font-weight:600;color:var(--snow)}
+.facts .v.tbd{color:var(--ash);font-weight:500;font-style:italic}
+
+.countdown{display:flex;gap:10px;margin-top:24px}
+.countdown div{min-width:66px;padding:10px 8px 8px;border-radius:12px;background:rgba(200,16,46,.14);border:1px solid rgba(229,57,79,.3);text-align:center}
+.countdown b{display:block;font-family:var(--serif);font-size:30px;line-height:1;color:var(--snow);font-variant-numeric:tabular-nums}
+.countdown span{display:block;margin-top:6px;font-family:var(--mono);font-size:9px;letter-spacing:.18em;text-transform:uppercase;color:var(--ash)}
+.countdown-done{margin-top:24px;font-family:var(--serif);font-size:22px;font-style:italic;color:var(--gold)}
+
+/* ── the event card (both rounds live here) ── */
+.card{
+  background:var(--snow);color:var(--pine);border-radius:24px;
+  padding:clamp(22px,3vw,34px);
+  box-shadow:0 30px 80px -30px rgba(0,0,0,.7),0 0 0 1px rgba(255,255,255,.06);
+  position:relative;
+}
+.card{scroll-margin-top:24px}
+.card:focus{outline:none}
+.card::before{
+  content:"";position:absolute;inset:0 0 auto;height:8px;border-radius:24px 24px 0 0;
+  background:repeating-linear-gradient(135deg,var(--holly) 0 14px,var(--snow) 14px 28px);
+}
+.rounds{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 22px;padding:0;list-style:none}
+.rounds li{
+  padding:10px 12px;border-radius:12px;background:#ECE6D8;color:#7C857F;
+  font-family:var(--mono);font-size:9px;letter-spacing:.16em;text-transform:uppercase;line-height:1.5;
+}
+.rounds li b{display:block;font-family:var(--body);font-size:14px;letter-spacing:0;text-transform:none;color:inherit}
+.rounds li.on{background:var(--pine);color:var(--gold-soft)}
+.rounds li.on b{color:var(--snow)}
+.rounds li.done{background:#DCE8DF;color:var(--spruce)}
+
+.card h2{margin:0;font-family:var(--serif);font-size:clamp(24px,2.4vw,30px);line-height:1.15;color:var(--pine)}
+.card p{margin:10px 0 0;color:#46524B}
+.card .small{font-size:13px;color:#6B756F}
+
+.who{display:flex;align-items:center;gap:12px;margin:0 0 18px;padding:10px 12px;border-radius:14px;background:#EFE9DC}
+.who img,.who .ph{width:36px;height:36px;border-radius:50%;flex:none;object-fit:cover;background:var(--spruce)}
+.who .ph{display:grid;place-items:center;color:var(--snow);font-weight:600}
+.who .meta{min-width:0;flex:1}
+.who .name{font-weight:600;color:var(--pine);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who .mail{font-size:12px;color:#6B756F;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.link-btn{border:0;background:none;padding:4px;color:var(--holly);font-size:13px;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+
+.gbtn{margin-top:20px;min-height:44px;max-width:100%;overflow:hidden}
+label.field{display:block;margin-top:18px;font-weight:600;color:var(--pine)}
+label.field span{display:block;font-weight:400;font-size:13px;color:#6B756F;margin-top:2px}
+textarea{
+  display:block;width:100%;margin-top:8px;min-height:96px;resize:vertical;
+  padding:12px 14px;border-radius:12px;border:1.5px solid #CFC7B5;background:#fff;color:var(--pine);
+  font:inherit;line-height:1.45;
+}
+textarea:focus{outline:none;border-color:var(--spruce);box-shadow:0 0 0 3px rgba(31,81,56,.18)}
+.count-hint{margin-top:6px;text-align:right;font-family:var(--mono);font-size:10px;color:#8A928D}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:10px;
+  min-height:48px;padding:0 24px;margin-top:18px;border:0;border-radius:999px;cursor:pointer;
+  background:var(--holly);color:#fff;font-weight:600;font-size:16px;
+  box-shadow:0 10px 24px -10px rgba(200,16,46,.7);transition:transform .15s ease,background .2s ease;
+}
+.btn:hover{background:#A90D26}
+.btn:active{transform:translateY(1px)}
+.btn[disabled]{opacity:.6;cursor:progress}
+.btn.ghost{background:transparent;color:var(--pine);box-shadow:inset 0 0 0 1.5px var(--pine)}
+.msg{margin-top:14px;padding:10px 14px;border-radius:12px;font-size:14px}
+.msg.err{background:#FBE3E6;color:#8E0B21}
+.msg.ok{background:#DCEFE2;color:#164A2C}
+
+.note{display:flex;gap:10px;margin-top:18px;padding:12px 14px;border-radius:12px;background:#F2E7CC;color:#5B4A22;font-size:14px}
+.note::before{content:"🎁";flex:none}
+
+/* wheel */
+.wheel-wrap{position:relative;width:min(100%,400px);margin:22px auto 0;aspect-ratio:1}
+.wheel-wrap canvas{width:100%;height:100%;display:block;border-radius:50%;box-shadow:0 18px 40px -18px rgba(15,42,29,.6)}
+.pointer{position:absolute;left:50%;top:-6px;transform:translateX(-50%);width:30px;height:38px;z-index:2;filter:drop-shadow(0 3px 3px rgba(0,0,0,.3))}
+.hub{
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;
+  width:22%;aspect-ratio:1;border-radius:50%;border:0;cursor:pointer;
+  background:radial-gradient(circle at 35% 30%,#F6D48A,var(--gold) 55%,#B9862F);
+  color:var(--pine);font-family:var(--mono);font-size:clamp(10px,2.4vw,12px);font-weight:600;letter-spacing:.14em;text-transform:uppercase;
+  box-shadow:0 0 0 5px var(--snow),0 6px 16px rgba(0,0,0,.35);
+}
+.hub[disabled]{cursor:progress}
+.center{text-align:center}
+
+/* result */
+.result{text-align:center}
+.result .eyebrow{font-family:var(--mono);font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--holly)}
+.result .avatar{width:96px;height:96px;margin:16px auto 0;border-radius:50%;object-fit:cover;display:block;box-shadow:0 0 0 4px var(--snow),0 0 0 7px var(--gold)}
+.result .avatar.ph{display:grid;place-items:center;background:var(--spruce);color:var(--snow);font-family:var(--serif);font-size:40px}
+.result h2{margin-top:14px}
+/* gift tag: the recipient's số báo danh, to write on the gift */
+.tag{
+  position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;margin:18px 0 0;padding:14px 18px 14px 26px;
+  border-radius:14px 18px 18px 14px;background:var(--holly);color:#fff;text-align:left;
+}
+.tag::before{content:"";position:absolute;left:10px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:var(--snow)}
+.tag .no{flex:none;min-width:72px;padding:6px 10px;border-radius:12px;background:var(--snow);color:var(--holly);text-align:center}
+.tag .no small{display:block;font-family:var(--mono);font-size:8px;letter-spacing:.18em;text-transform:uppercase;color:#8E0B21}
+.tag .no b{display:block;font-family:var(--serif);font-size:34px;line-height:1.05;font-variant-numeric:tabular-nums}
+.tag p{flex:1 1 180px;margin:0;color:#fff;font-size:14px;line-height:1.45}
+.tag p strong{font-weight:700}
+.wish{margin:18px 0 0;padding:16px 18px;border-radius:14px;background:#fff;border:1.5px dashed #D8CBA6;text-align:left}
+.wish .k{display:block;font-family:var(--mono);font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:#8A928D}
+.wish q{display:block;margin-top:6px;font-family:var(--serif);font-style:italic;font-size:18px;color:var(--pine);quotes:"“" "”"}
+
+.loading{display:flex;align-items:center;gap:12px;color:#6B756F}
+.loading::before{content:"";width:18px;height:18px;border-radius:50%;border:2px solid #CFC7B5;border-top-color:var(--holly);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── how it works ─────────────────────────── */
+.section{padding:clamp(48px,8vh,88px) var(--gutter);background:var(--ink)}
+.section h3{margin:0;font-family:var(--serif);font-size:clamp(28px,3.4vw,40px);color:var(--snow)}
+.section h3 em{font-style:italic;color:var(--gold)}
+.section .sub{margin:8px 0 0;color:var(--ash)}
+.steps{list-style:none;margin:28px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;counter-reset:step}
+@media (max-width:820px){.steps{grid-template-columns:1fr}}
+.steps li{position:relative;padding:22px;border-radius:18px;background:var(--pine);border:1px solid var(--hair);counter-increment:step}
+.steps li::before{content:counter(step,decimal-leading-zero);font-family:var(--mono);font-size:11px;letter-spacing:.2em;color:var(--gold)}
+.steps b{display:block;margin-top:10px;font-size:17px;color:var(--snow)}
+.steps p{margin:6px 0 0;color:#B5C0B9;font-size:15px}
+
+/* participants */
+.people-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 20px}
+.tally{font-family:var(--serif);font-size:clamp(40px,5vw,60px);line-height:1;color:var(--gold)}
+.tally small{font-family:var(--mono);font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--ash);margin-left:10px}
+.people{list-style:none;margin:24px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:10px}
+.people li{display:flex;align-items:center;gap:10px;padding:6px 14px 6px 6px;border-radius:999px;background:var(--pine);border:1px solid var(--hair);font-size:14px;color:var(--snow)}
+.people li.me{border-color:var(--gold)}
+.people img,.people .ph{width:28px;height:28px;border-radius:50%;object-fit:cover;flex:none}
+.people .ph{display:grid;place-items:center;background:var(--spruce);font-size:12px;font-weight:600}
+.people:empty{display:none}
+/* empty / signed-out state: a dashed "gift tag" with a row of hidden faces */
+.people-empty{
+  display:flex;flex-wrap:wrap;align-items:center;gap:18px 28px;margin-top:24px;
+  padding:clamp(20px,3vw,28px);border-radius:20px;border:1.5px dashed rgba(232,185,90,.35);
+  background:linear-gradient(135deg,rgba(22,59,41,.55),rgba(11,26,18,.4));
+}
+.ghosts{display:flex;flex:none;padding-left:12px}
+.ghosts span{
+  width:44px;height:44px;margin-left:-12px;border-radius:50%;display:grid;place-items:center;
+  background:var(--pine-2);border:2px solid var(--ink);color:var(--gold);font-family:var(--serif);font-size:18px;font-weight:700;
+}
+.ghosts span:nth-child(2){background:#6E1020}
+.ghosts span:nth-child(3){background:var(--spruce)}
+.ghosts span:last-child{background:var(--gold);color:var(--pine)}
+.empty-copy{flex:1 1 240px;min-width:0}
+.empty-copy b{display:block;font-family:var(--serif);font-size:clamp(20px,2vw,24px);font-weight:500;color:var(--snow)}
+.empty-copy p{margin:4px 0 0;color:var(--ash);font-size:15px}
+.empty-cta{
+  flex:none;display:inline-flex;align-items:center;min-height:44px;padding:0 22px;border-radius:999px;
+  background:var(--holly);color:#fff;font-weight:600;text-decoration:none;
+  box-shadow:0 10px 24px -12px rgba(200,16,46,.8);transition:background .2s ease;
+}
+.empty-cta:hover{background:#A90D26}
+
+/* ── colophon ─────────────────────────────── */
+.colophon{
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 24px;
+  padding:clamp(20px,2.6vw,28px) var(--gutter);background:var(--ink);border-top:1px solid var(--hair);
+  font-family:var(--mono);font-size:10px;font-weight:300;letter-spacing:.16em;text-transform:uppercase;color:var(--ash);
+}
+.colophon a{color:var(--chalk);text-decoration:none;border-bottom:1px solid var(--hair);padding-bottom:2px}
+.colophon a:hover{color:var(--gold);border-color:var(--gold)}
+
+@media (prefers-reduced-motion:reduce){.snow{display:none}.loading::before{animation:none}}
+</style>
+</head>
+<body>
+
+<header class="masthead">
+  <div class="brand">
+    <a class="mark" href="index.html">SOF</a>
+    <nav class="nav" aria-label="Main">
+      <a href="index.html">Home</a>
+      <a href="shirts.html">Shirts</a>
+      <a href="birthday.html">Birthday</a>
+      <a href="20-10.html">20/10</a>
+      <a aria-current="page" href="noel.html">Noel</a>
+    </nav>
+  </div>
+  <span class="whereabouts">MoMo · <span>Ho Chi Minh City · Vietnam</span></span>
+</header>
+
+<main>
+  <section class="hero">
+    <canvas class="snow" id="snow" aria-hidden="true"></canvas>
+
+    <div class="hero-copy">
+      <p class="badge">Secret Santa · SOF</p>
+      <h1>Đổi quà <em>Noel</em><span class="tail">tối Thứ 5, 24 tháng 12</span></h1>
+      <p class="lede">Mỗi người sẽ làm ông già Noel bí mật cho một đồng đội do vòng quay “chỉ định”. Tối 24/12 cả team tụ họp khui quà, rồi cùng đoán xem ai đã lén chuẩn bị quà cho mình. Vui là chính, bất ngờ là mười! 🎁</p>
+      <ul class="facts">
+        <li><span class="k">Ngày</span><span class="v">Thứ 5 · 24/12/2026</span></li>
+        <li><span class="k">Giờ</span><span class="v">18:30</span></li>
+        <li><span class="k">Địa điểm</span><span class="v" id="place"></span></li>
+        <li><span class="k">Giá trị quà</span><span class="v" id="min-gift"></span></li>
+      </ul>
+      <div class="countdown" id="countdown" role="timer" aria-label="Thời gian còn lại tới buổi đổi quà">
+        <div><b id="cd-d">--</b><span>Ngày</span></div>
+        <div><b id="cd-h">--</b><span>Giờ</span></div>
+        <div><b id="cd-m">--</b><span>Phút</span></div>
+        <div><b id="cd-s">--</b><span>Giây</span></div>
+      </div>
+      <p class="countdown-done" id="countdown-done" hidden></p>
+    </div>
+
+    <div class="card" id="card" aria-live="polite" tabindex="-1">
+      <ol class="rounds">
+        <li id="round-1"><span>Vòng 1</span><b>Ghi danh góp vui</b></li>
+        <li id="round-2"><span>Vòng 2</span><b>Quay xem tặng ai</b></li>
+      </ol>
+      <div id="panel"><p class="loading">Chờ xíu nha…</p></div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="how-title">
+    <h3 id="how-title">Cách <em>chơi</em></h3>
+    <p class="sub">Chỉ 3 bước thôi, và bí mật được giữ kín tới phút khui quà!</p>
+    <ol class="steps">
+      <li><b>Ghi danh bằng email công ty</b><p>Đăng nhập Google bằng tài khoản @mservice.com.vn, rồi “thả thính” vài món bạn đang mê để ông già Noel có ý tưởng.</p></li>
+      <li><b>Quay xem mình tặng ai</b><p>BTC chốt sổ xong là vòng quay mở. Trúng ai thì bạn âm thầm chuẩn bị quà cho người đó. Yên tâm, ai cũng có đúng một món quà, không ai bị bỏ lại!</p></li>
+      <li><b>Khui quà tối 24/12</b><p>Mang quà tới tiệc, người nhận khui quà rồi cả team cùng đoán xem ông già Noel bí mật là ai. Hồi hộp lắm đó!</p></li>
+    </ol>
+  </section>
+
+  <section class="section" aria-labelledby="people-title" style="padding-top:0">
+    <div class="people-head">
+      <h3 id="people-title">Hội <em>ông già Noel</em></h3>
+      <p class="tally" id="tally-wrap" hidden><span id="tally"></span><small>người</small></p>
+    </div>
+    <ul class="people" id="people"></ul>
+    <div class="people-empty" id="people-empty">
+      <div class="ghosts" aria-hidden="true"><span>?</span><span>?</span><span>?</span><span>🎁</span></div>
+      <div class="empty-copy"><b id="empty-title">Ai sẽ là ông già Noel?</b><p id="empty-text">Đăng nhập để xem ai đã nhập hội nha.</p></div>
+      <a class="empty-cta" id="empty-cta" href="#card">Đăng nhập</a>
+    </div>
+  </section>
+</main>
+
+<footer class="colophon">
+  <a href="index.html">← saveourfunds.dev</a>
+  <span>Merry Christmas · SOF 2026</span>
+</footer>
+
+<script src="https://accounts.google.com/gsi/client" async></script>
+<script>
+(function () {
+  'use strict';
+
+  var CONFIG = {
+    // OAuth 2.0 Web client ID from Google Cloud Console (…apps.googleusercontent.com).
+    // Must match NOEL_CLIENT_ID in apps-script/Noel.gs. Empty = sign-in is shown as not ready.
+    CLIENT_ID: '39610449376-tjn77p7i71ff3p185rq90lkeaer9e0lp.apps.googleusercontent.com',
+    // The Noel Apps Script web app (source: apps-script/Noel.gs), bound to its own Google Sheet.
+    // Empty = registration is shown as "sắp mở".
+    ENDPOINT: 'https://script.google.com/macros/s/AKfycbwOfsK_zk5iT7PcHBdWBqq5UDrU1CjuMMr8tv4hBZ949ER5TNxp6hJmanIYirw30lM/exec',
+    DOMAIN: 'mservice.com.vn',
+    EVENT_AT: '2026-12-24T18:30:00+07:00',
+    PLACE: 'Mây Farm, 77/50/9 Chuyên Dùng Chính, Q7',
+    MIN_GIFT: 'Từ 200.000đ trở lên',
+    POLL_MS: 60000,         // how often an open page checks whether the book has been locked
+    TOKEN_KEY: 'noel.idToken'
+  };
+
+  // ── small helpers ──────────────────────────────────────────────────────────
+  function $(id) { return document.getElementById(id); }
+  function el(tag, cls, text) {
+    var node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text != null) node.textContent = text;
+    return node;
+  }
+  var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function initials(name) {
+    var words = String(name || '?').trim().split(/\s+/);
+    return words[words.length - 1].charAt(0).toUpperCase();
+  }
+  function avatar(person, cls) {
+    if (person.picture) {
+      var img = el('img', cls);
+      img.src = person.picture;
+      img.alt = '';
+      img.referrerPolicy = 'no-referrer';
+      img.onerror = function () { img.replaceWith(avatar({ name: person.name }, cls)); };
+      return img;
+    }
+    return el('span', (cls ? cls + ' ' : '') + 'ph', initials(person.name));
+  }
+
+  // Google's ID token is a JWT; the page reads it only for display and expiry. The server verifies it.
+  function decodeJwt(token) {
+    try {
+      var part = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+      var json = decodeURIComponent(atob(part).split('').map(function (c) {
+        return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
+      }).join(''));
+      return JSON.parse(json);
+    } catch (e) { return null; }
+  }
+
+  // ── static bits: facts and countdown ───────────────────────────────────────
+  $('place').textContent = CONFIG.PLACE || 'Sắp công bố';
+  if (!CONFIG.PLACE) $('place').classList.add('tbd');
+  $('min-gift').textContent = CONFIG.MIN_GIFT;
+
+  var eventAt = new Date(CONFIG.EVENT_AT).getTime();
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function tickCountdown() {
+    var left = eventAt - Date.now();
+    if (left <= 0) {
+      $('countdown').hidden = true;
+      var done = $('countdown-done');
+      done.hidden = false;
+      done.textContent = left > -6 * 3600e3 ? 'Tiệc đang diễn ra, khui quà thôi! 🎄' : 'Merry Christmas! Hẹn cả nhà mùa Noel sau nha 🎄';
+      return;
+    }
+    var s = Math.floor(left / 1000);
+    $('cd-d').textContent = pad(Math.floor(s / 86400));
+    $('cd-h').textContent = pad(Math.floor(s / 3600) % 24);
+    $('cd-m').textContent = pad(Math.floor(s / 60) % 60);
+    $('cd-s').textContent = pad(s % 60);
+    setTimeout(tickCountdown, 1000 - (Date.now() % 1000));
+  }
+  tickCountdown();
+
+  // ── snow ───────────────────────────────────────────────────────────────────
+  (function snow() {
+    if (reduceMotion) return;
+    var canvas = $('snow');
+    var ctx = canvas.getContext('2d');
+    var flakes = [], w = 0, h = 0, dpr = 1, running = true;
+    function size() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      w = canvas.clientWidth; h = canvas.clientHeight;
+      canvas.width = w * dpr; canvas.height = h * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      var want = Math.round(Math.min(140, w * h / 9000));
+      while (flakes.length < want) flakes.push(flake(true));
+      flakes.length = want;
+    }
+    function flake(anywhere) {
+      return { x: Math.random() * w, y: anywhere ? Math.random() * h : -10, r: 0.8 + Math.random() * 2.6,
+        vy: 0.25 + Math.random() * 0.8, sway: Math.random() * Math.PI * 2, a: 0.35 + Math.random() * 0.55 };
+    }
+    function frame() {
+      if (!running) return;
+      ctx.clearRect(0, 0, w, h);
+      for (var i = 0; i < flakes.length; i++) {
+        var f = flakes[i];
+        f.sway += 0.01;
+        f.y += f.vy * (0.6 + f.r * 0.25);
+        f.x += Math.sin(f.sway) * 0.35;
+        if (f.y > h + 6) { flakes[i] = flake(false); continue; }
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(247,243,234,' + f.a + ')';
+        ctx.fill();
+      }
+      requestAnimationFrame(frame);
+    }
+    window.addEventListener('resize', size);
+    document.addEventListener('visibilitychange', function () {
+      running = !document.hidden;
+      if (running) requestAnimationFrame(frame);
+    });
+    size();
+    requestAnimationFrame(frame);
+  })();
+
+  // ── server ─────────────────────────────────────────────────────────────────
+  // POST as text/plain so the browser skips the CORS preflight that Apps Script does not answer.
+  // Unlike cart.html this follows the redirect: the page needs the reply (list, phase, draw).
+  function api(action, extra) {
+    var body = { action: action };
+    if (state.token) body.token = state.token;
+    for (var k in extra) body[k] = extra[k];
+    if (!CONFIG.ENDPOINT) return Promise.resolve({ ok: false, error: 'not_configured' });
+    var controller = new AbortController();
+    var timer = setTimeout(function () { controller.abort(); }, 25000);
+    return fetch(CONFIG.ENDPOINT, { method: 'POST', body: JSON.stringify(body), signal: controller.signal })
+      .then(function (res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.json();
+      })
+      .then(function (reply) {
+        if (reply.error === 'bad_token') { expire(); throw new Error('Phiên đăng nhập hết hạn rồi, đăng nhập lại giúp mình nha.'); }
+        return reply;
+      })
+      .finally(function () { clearTimeout(timer); });
+  }
+
+  var ERRORS = {
+    locked: 'Tiếc quá, BTC vừa chốt sổ rồi. Hẹn bạn mùa Noel sau nha!',
+    wishlist_required: 'Ghi vài gợi ý quà để ông già Noel có ý tưởng nha!',
+    not_registered: 'Hình như bạn chưa có trong danh sách đã chốt nè.',
+    not_locked: 'Vòng quay chưa mở đâu, đợi BTC chốt sổ xíu nha!',
+    no_pair: 'Ủa, không tìm thấy cặp của bạn. Nhắn BTC giúp mình nha!',
+    duplicate_pair: 'Ghép cặp đang trục trặc chút. Nhắn BTC giúp mình nha!',
+    signin_required: 'Đăng nhập trước đã nha.'
+  };
+  function errorText(err) {
+    var code = err && err.message || String(err);
+    if (ERRORS[code]) return ERRORS[code];
+    if (/abort|Failed to fetch|NetworkError|HTTP/i.test(code)) return 'Mạng hơi chập chờn, thử lại sau vài giây nha!';
+    return code;
+  }
+  // The server is not ready for Noel yet: no endpoint, or no Client ID in the script.
+  var NOT_READY = { not_configured: 1 };
+  function check(reply) {
+    if (reply && !reply.ok && NOT_READY[reply.error]) throw new Error('not_ready');
+    if (!reply || !reply.ok) throw new Error(reply && reply.error || 'unknown');
+    state.ready = true;
+    return reply;
+  }
+  // Not ready is shown as "Đăng ký sắp mở", not as an error; polling picks it up once deployed.
+  function failed(err) {
+    if (err && err.message === 'not_ready') { state.ready = false; state.error = ''; return; }
+    state.error = errorText(err);
+  }
+
+  // ── state ──────────────────────────────────────────────────────────────────
+  var state = {
+    token: '', profile: null,   // signed-in Google user (display only)
+    loaded: false, phase: 'OPEN', count: null,
+    me: null, participants: [], draw: null,
+    ready: null,                // false while the Apps Script has no Noel part yet
+    spinning: false, editing: false, error: '', notice: ''
+  };
+
+  function restoreToken() {
+    var token = sessionStorage.getItem(CONFIG.TOKEN_KEY);
+    var p = token && decodeJwt(token);
+    if (p && p.exp * 1000 > Date.now() + 60000) { state.token = token; state.profile = p; }
+    else sessionStorage.removeItem(CONFIG.TOKEN_KEY);
+  }
+
+  function onCredential(response) {
+    var p = decodeJwt(response.credential);
+    if (!p || p.hd !== CONFIG.DOMAIN) {
+      state.error = 'Chỉ dùng tài khoản @' + CONFIG.DOMAIN + ' thôi nha.';
+      render();
+      return;
+    }
+    state.token = response.credential;
+    state.profile = p;
+    state.error = '';
+    sessionStorage.setItem(CONFIG.TOKEN_KEY, state.token);
+    refresh();
+  }
+
+  function clearSession() {
+    state.token = ''; state.profile = null; state.me = null; state.participants = []; state.draw = null;
+    state.notice = ''; state.editing = false;
+    sessionStorage.removeItem(CONFIG.TOKEN_KEY);
+  }
+  function signOut() {
+    clearSession();
+    if (gsiReady) google.accounts.id.disableAutoSelect();
+    render();
+  }
+  // Google ID tokens last an hour; ask Google for a fresh one instead of logging the person out.
+  function expire() {
+    clearSession();
+    if (gsiReady) google.accounts.id.prompt();
+  }
+
+  // ── polling ────────────────────────────────────────────────────────────────
+  // While registration is open the page asks once a minute, so a lock in the sheet shows up within a
+  // minute and the list stays fresh. After the lock there is nothing left to wait for.
+  var pollTimer = 0, lastFetch = 0;
+  function refresh() {
+    clearTimeout(pollTimer);
+    if (state.token && decodeJwt(state.token).exp * 1000 < Date.now() + 30000) expire();
+    lastFetch = Date.now();
+    return api('noel_status')
+      .then(check)
+      .then(function (reply) {
+        state.loaded = true;
+        state.phase = reply.phase;
+        state.count = reply.count;
+        state.me = reply.me || null;
+        state.participants = reply.participants || [];
+        state.draw = reply.draw || null;
+        state.error = '';
+      })
+      .catch(function (err) { state.loaded = true; failed(err); })
+      .then(function () {
+        render();
+        if (state.phase === 'OPEN' && !document.hidden) pollTimer = setTimeout(refresh, CONFIG.POLL_MS);
+      });
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && state.phase === 'OPEN' && Date.now() - lastFetch > CONFIG.POLL_MS) refresh();
+    else if (!document.hidden && state.phase === 'OPEN' && !pollTimer) pollTimer = setTimeout(refresh, CONFIG.POLL_MS);
+  });
+
+  // ── rendering ──────────────────────────────────────────────────────────────
+  var panel = $('panel');
+
+  function render() {
+    if (state.spinning) return; // the wheel owns the panel until it stops
+    var locked = state.phase === 'LOCKED';
+    $('round-1').className = locked ? 'done' : 'on';
+    $('round-2').className = locked ? 'on' : '';
+    renderPeople();
+
+    panel.innerHTML = '';
+    if (!CONFIG.CLIENT_ID || state.ready === false) return panel.append(notReady());
+    if (!state.token) return panel.append(signInView());
+    if (!state.loaded) return panel.append(el('p', 'loading', 'Chờ xíu nha…'));
+
+    panel.append(whoView());
+    if (!locked) panel.append(state.me && state.me.registered && !state.editing ? registeredView() : registerView());
+    else if (!state.me || !state.me.registered) panel.append(closedView());
+    else if (state.draw) panel.append(resultView(state.draw));
+    else panel.append(wheelView());
+    if (state.error) panel.append(el('p', 'msg err', state.error));
+    if (state.notice) panel.append(el('p', 'msg ok', state.notice));
+  }
+
+  function fragment() { return document.createDocumentFragment(); }
+
+  function notReady() {
+    var f = fragment();
+    f.append(el('h2', null, 'Đăng ký sắp mở'));
+    f.append(el('p', null, 'BTC đang trang trí cây thông, xong là trang tự mở đăng ký. Ghé lại sau ít phút nha! 🎄'));
+    return f;
+  }
+
+  var gsiReady = false;
+  function signInView() {
+    var f = fragment();
+    var locked = state.phase === 'LOCKED';
+    f.append(el('h2', null, locked ? 'Đăng nhập để quay nào!' : 'Nhập hội ông già Noel'));
+    f.append(el('p', null, locked
+      ? 'Sổ đã chốt! Đăng nhập bằng tài khoản đã ghi danh để quay xem bạn tặng quà cho ai.'
+      : 'Đăng nhập bằng tài khoản Google công ty (@' + CONFIG.DOMAIN + ') là ghi danh được liền.'));
+    var slot = el('div', 'gbtn');
+    f.append(slot);
+    if (state.error) f.append(el('p', 'msg err', state.error));
+    whenGsi(function () { google.accounts.id.renderButton(slot, { theme: 'filled_black', size: 'large', shape: 'pill', text: 'continue_with', locale: 'vi', width: Math.max(200, Math.min(320, slot.clientWidth || 320)) }); });
+    return f;
+  }
+
+  function whoView() {
+    var p = state.me || { name: state.profile.name, email: state.profile.email, picture: state.profile.picture };
+    var box = el('div', 'who');
+    box.append(avatar({ name: p.name, picture: p.picture || state.profile.picture }));
+    var meta = el('div', 'meta');
+    meta.append(el('div', 'name', p.name || state.profile.name));
+    meta.append(el('div', 'mail', p.email || state.profile.email));
+    box.append(meta);
+    var out = el('button', 'link-btn', 'Đăng xuất');
+    out.type = 'button';
+    out.onclick = signOut;
+    box.append(out);
+    return box;
+  }
+
+  function registerView() {
+    var f = fragment();
+    var editing = state.me && state.me.registered;
+    f.append(el('h2', null, editing ? 'Sửa wishlist' : 'Ghi wishlist & nhập hội'));
+    f.append(el('p', null, 'Ông già Noel của bạn sẽ đọc dòng này sau khi quay trúng bạn, nên cứ thật lòng nha!'));
+    var form = el('form');
+    var label = el('label', 'field', 'Bạn đang mong quà gì?');
+    label.htmlFor = 'wishlist';
+    label.append(el('span', null, 'Sở thích, món đang cần, hay cả món “xin kiếu”. Quà từ 200.000đ trở lên.'));
+    var area = el('textarea');
+    area.id = 'wishlist';
+    area.maxLength = 300;
+    area.required = true;
+    area.placeholder = 'Ví dụ: sổ tay xinh, cà phê hạt, cây để bàn… nhưng xin kiếu đồ ngọt 🙏';
+    area.value = state.me && state.me.wishlist || '';
+    var hint = el('div', 'count-hint');
+    function count() { hint.textContent = area.value.length + '/300'; }
+    area.addEventListener('input', count);
+    count();
+    var btn = el('button', 'btn', editing ? 'Lưu wishlist' : 'Nhập hội ngay 🎄');
+    btn.type = 'submit';
+    form.append(label, area, hint, btn);
+    if (editing) {
+      var cancel = el('button', 'btn ghost', 'Huỷ');
+      cancel.type = 'button';
+      cancel.style.marginLeft = '10px';
+      cancel.onclick = function () { state.editing = false; state.error = ''; render(); };
+      form.append(cancel);
+    }
+    form.onsubmit = function (e) {
+      e.preventDefault();
+      var text = area.value.trim();
+      if (!text) { state.error = ERRORS.wishlist_required; render(); return; }
+      btn.disabled = true;
+      btn.textContent = 'Đang gửi tới Bắc Cực…';
+      api('noel_register', { wishlist: text })
+        .then(check)
+        .then(function () {
+          state.error = '';
+          state.notice = editing ? 'Đã lưu wishlist mới!' : 'Ghi danh thành công! 🎉 Giờ chờ BTC chốt sổ rồi quay nha.';
+          state.editing = false;
+          return refresh();
+        })
+        .catch(function (err) { failed(err); state.notice = ''; render(); if (state.error === ERRORS.locked) refresh(); });
+    };
+    f.append(form);
+    return f;
+  }
+
+  function registeredView() {
+    var f = fragment();
+    f.append(el('h2', null, 'Bạn đã nhập hội! 🎉'));
+    f.append(el('p', null, 'BTC chốt sổ xong là vòng quay tự mở ngay tại đây, bạn không cần làm gì thêm.'));
+    var wish = el('div', 'wish');
+    wish.append(el('span', 'k', 'Wishlist của bạn'));
+    wish.append(el('q', null, state.me.wishlist));
+    f.append(wish);
+    var edit = el('button', 'btn ghost', 'Sửa wishlist');
+    edit.type = 'button';
+    edit.onclick = function () { state.editing = true; state.notice = ''; render(); };
+    f.append(edit);
+    return f;
+  }
+
+  function closedView() {
+    var f = fragment();
+    f.append(el('h2', null, 'Sổ đã chốt mất rồi'));
+    f.append(el('p', null, 'Tài khoản này chưa có trong danh sách. Nếu bạn ghi danh bằng email khác, đăng xuất rồi đăng nhập lại bằng email đó nha.'));
+    return f;
+  }
+
+  function resultView(draw) {
+    var box = el('div', 'result');
+    box.append(el('p', 'eyebrow', 'Bạn là ông già Noel bí mật của'));
+    box.append(avatar(draw, 'avatar'));
+    box.append(el('h2', null, draw.name));
+    var wish = el('div', 'wish');
+    wish.append(el('span', 'k', 'Wishlist của ' + shortName(draw.name)));
+    wish.append(el('q', null, draw.wishlist || 'Chưa có gợi ý nào, tha hồ sáng tạo nha!'));
+    box.append(wish);
+    box.append(el('p', 'note', 'Suỵt, giữ bí mật nha! 🤫 Chuẩn bị quà từ 200.000đ và mang tới tiệc tối Thứ 5, 24/12 lúc 18:30' + (CONFIG.PLACE ? ' tại ' + CONFIG.PLACE : '') + '.'));
+    if (draw.number) {
+      var no = pad(draw.number);
+      var tag = el('div', 'tag');
+      var badge = el('div', 'no');
+      badge.append(el('small', null, 'Số báo danh'), el('b', null, no));
+      var text = el('p');
+      text.append('Nhớ ghi ', el('strong', null, 'số ' + no), ' lên quà (giấy note hay thiệp đều được) để BTC trao đúng người, không bị lạc quà nha!');
+      tag.append(badge, text);
+      box.append(tag);
+    }
+    return box;
+  }
+
+  function shortName(name) {
+    var words = String(name || '').trim().split(/\s+/);
+    return words.slice(-1)[0] || name;
+  }
+
+  // ── wheel ──────────────────────────────────────────────────────────────────
+  var COLORS = ['#C8102E', '#1F5138', '#E8B95A', '#F7F3EA', '#8E0B21', '#2E6B4A'];
+  var INK = { '#E8B95A': '#0F2A1D', '#F7F3EA': '#0F2A1D' };
+  var wheelOrder = null;
+
+  // Everybody but you, in a shuffled order that stays put for the session.
+  function wheelPeople() {
+    var mine = state.me && state.me.email;
+    var others = state.participants.filter(function (p) { return p.id !== mine; });
+    if (!wheelOrder || wheelOrder.length !== others.length) {
+      wheelOrder = others.slice();
+      for (var i = wheelOrder.length - 1; i > 0; i--) {
+        var j = Math.floor(Math.random() * (i + 1));
+        var t = wheelOrder[i]; wheelOrder[i] = wheelOrder[j]; wheelOrder[j] = t;
+      }
+    }
+    return wheelOrder;
+  }
+
+  function wheelView() {
+    var f = fragment();
+    var people = wheelPeople().slice();
+    f.append(el('h2', null, 'Quay xem bạn tặng ai nào!'));
+    f.append(el('p', null, people.length + ' đồng đội đang chờ ông già Noel. Bấm QUAY, trúng ai thì bạn lén chuẩn bị quà cho người đó nha!'));
+
+    var wrap = el('div', 'wheel-wrap');
+    var canvas = el('canvas');
+    canvas.setAttribute('role', 'img');
+    canvas.setAttribute('aria-label', 'Vòng quay gồm ' + people.length + ' người');
+    var pointer = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    pointer.setAttribute('class', 'pointer');
+    pointer.setAttribute('viewBox', '0 0 30 38');
+    pointer.innerHTML = '<path d="M15 38L2 12a13 13 0 1 1 26 0z" fill="#C8102E" stroke="#F7F3EA" stroke-width="2.5"/><circle cx="15" cy="12" r="4" fill="#F7F3EA"/>';
+    var hub = el('button', 'hub', 'Quay');
+    hub.type = 'button';
+    wrap.append(canvas, pointer, hub);
+    f.append(wrap);
+
+    var status = el('p', 'center small', '');
+    f.append(status);
+
+    var angle = 0;
+    function draw() { drawWheel(canvas, people, angle); }
+    requestAnimationFrame(draw);
+    var onResize = function () { if (canvas.isConnected) draw(); else window.removeEventListener('resize', onResize); };
+    window.addEventListener('resize', onResize);
+
+    hub.onclick = function () {
+      if (state.spinning) return;
+      state.spinning = true;
+      state.error = '';
+      hub.disabled = true;
+      status.textContent = 'Quay quay quay…';
+
+      // Spin up straight away; the server picks, then the wheel slows down onto that person.
+      var speed = 0, last = performance.now(), target = null, start = 0, from = 0, distance = 0;
+      var DURATION = reduceMotion ? 600 : 5200, TOP = 3 * Math.PI * 2 / 1000; // 3 turns a second
+
+      function free(now) {
+        if (target !== null) return;
+        var dt = now - last; last = now;
+        speed = Math.min(TOP, speed + TOP * dt / 700);
+        angle += speed * dt;
+        draw();
+        requestAnimationFrame(free);
+      }
+      if (!reduceMotion) requestAnimationFrame(free);
+
+      function land(index) {
+        var seg = Math.PI * 2 / people.length;
+        var jitter = (Math.random() - 0.5) * seg * 0.6;
+        // Segment i covers angle+i*seg … from the top; the pointer is at the top (0).
+        var want = -(index * seg + seg / 2 + jitter);
+        var turns = reduceMotion ? 0 : Math.round(DURATION / 1000);
+        var delta = ((want - angle) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+        target = angle + turns * Math.PI * 2 + delta;
+        from = angle; distance = target - from; start = performance.now();
+        return new Promise(function (resolve) {
+          function ease(now) {
+            var t = Math.min(1, (now - start) / DURATION);
+            angle = from + distance * (1 - Math.pow(1 - t, 3));
+            draw();
+            if (t < 1) requestAnimationFrame(ease); else resolve();
+          }
+          requestAnimationFrame(ease);
+        });
+      }
+
+      api('noel_draw')
+        .then(check)
+        .then(function (reply) {
+          var drawn = reply.draw;
+          var index = -1;
+          for (var i = 0; i < people.length; i++) if (people[i].id === drawn.id) index = i;
+          if (index < 0) { people.push({ id: drawn.id, name: drawn.name, picture: drawn.picture }); index = people.length - 1; }
+          return land(index).then(function () {
+            status.textContent = 'Trúng ' + drawn.name + ' rồi! 🎉';
+            return new Promise(function (r) { setTimeout(r, reduceMotion ? 200 : 1100); });
+          }).then(function () {
+            state.spinning = false;
+            state.draw = drawn;
+            render();
+          });
+        })
+        .catch(function (err) {
+          target = angle; // stop the free spin where it is
+          state.spinning = false;
+          failed(err);
+          render();
+        });
+    };
+    return f;
+  }
+
+  function drawWheel(canvas, people, angle) {
+    var size = canvas.clientWidth;
+    if (!size) return;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (canvas.width !== Math.round(size * dpr)) { canvas.width = Math.round(size * dpr); canvas.height = Math.round(size * dpr); }
+    var ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    var r = size / 2, n = Math.max(people.length, 1), seg = Math.PI * 2 / n;
+    ctx.clearRect(0, 0, size, size);
+    ctx.save();
+    ctx.translate(r, r);
+    ctx.rotate(angle - Math.PI / 2); // 0 = top
+    var fontSize = Math.max(8, Math.min(15, seg * r * 0.55));
+    ctx.font = '600 ' + fontSize + 'px "Instrument Sans", sans-serif';
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'right';
+    var maxText = r * 0.66;
+    for (var i = 0; i < n; i++) {
+      var color = n % COLORS.length === 1 && i === n - 1 ? COLORS[2] : COLORS[i % COLORS.length];
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.arc(0, 0, r - 2, i * seg, (i + 1) * seg);
+      ctx.closePath();
+      ctx.fillStyle = color;
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(15,42,29,.25)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      if (!people[i]) continue;
+      ctx.save();
+      ctx.rotate(i * seg + seg / 2);
+      ctx.fillStyle = INK[color] || '#F7F3EA';
+      // Full name if it fits, else the last two words (the given name), else trimmed.
+      var words = String(people[i].name).trim().split(/\s+/);
+      var label = words.join(' ');
+      if (ctx.measureText(label).width > maxText) label = words.slice(-2).join(' ');
+      if (ctx.measureText(label).width > maxText) label = words.slice(-1)[0];
+      while (label.length > 1 && ctx.measureText(label).width > maxText) label = label.slice(0, -2) + '…';
+      ctx.fillText(label, r - 16, 0);
+      ctx.restore();
+    }
+    ctx.restore();
+    ctx.beginPath();
+    ctx.arc(r, r, r - 2, 0, Math.PI * 2);
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = '#E8B95A';
+    ctx.stroke();
+  }
+
+  // ── participants list ──────────────────────────────────────────────────────
+  function renderPeople() {
+    $('tally-wrap').hidden = state.count == null;
+    $('tally').textContent = state.count == null ? '' : state.count;
+    var list = $('people');
+    list.innerHTML = '';
+    var mine = state.me && state.me.email;
+    state.participants.forEach(function (p) {
+      var li = el('li', p.id === mine ? 'me' : '');
+      li.append(avatar(p), document.createTextNode(p.name));
+      list.append(li);
+    });
+    renderEmpty();
+  }
+
+  // What the section says when no names are shown: not open yet, signed out, or nobody yet.
+  function renderEmpty() {
+    var empty = $('people-empty');
+    empty.hidden = state.participants.length > 0;
+    if (empty.hidden) return;
+    var title, text, cta = '';
+    var open = state.phase === 'OPEN';
+    if (!CONFIG.CLIENT_ID || state.ready === false) {
+      title = 'Danh sách sắp mở';
+      text = 'Đăng ký mở là những ông già Noel đầu tiên sẽ xuất hiện ở đây.';
+    } else if (!state.token) {
+      title = state.count ? state.count + ' ông già Noel đã nhập hội' : 'Ai sẽ là ông già Noel?';
+      text = state.count ? 'Đăng nhập bằng email công ty để xem là những ai nha.' : 'Chưa ai ghi danh cả. Đăng nhập và mở hàng đi nào!';
+      cta = 'Đăng nhập';
+    } else {
+      title = 'Chưa ai ghi danh cả';
+      text = open ? 'Ghi wishlist và mở hàng đi nào!' : 'Sổ đã chốt rồi.';
+      cta = open && !(state.me && state.me.registered) ? 'Nhập hội ngay' : '';
+    }
+    $('empty-title').textContent = title;
+    $('empty-text').textContent = text;
+    $('empty-cta').textContent = cta;
+    $('empty-cta').hidden = !cta;
+  }
+
+  // ── Google sign-in ─────────────────────────────────────────────────────────
+  var gsiQueue = [];
+  function whenGsi(fn) { if (gsiReady) fn(); else gsiQueue.push(fn); }
+  function initGsi() {
+    if (!CONFIG.CLIENT_ID || !(window.google && google.accounts && google.accounts.id)) return false;
+    google.accounts.id.initialize({
+      client_id: CONFIG.CLIENT_ID,
+      callback: onCredential,
+      auto_select: true,
+      hd: CONFIG.DOMAIN,
+      ux_mode: 'popup'
+    });
+    gsiReady = true;
+    gsiQueue.splice(0).forEach(function (fn) { fn(); });
+    if (!state.token) google.accounts.id.prompt();
+    return true;
+  }
+
+  // ── start ──────────────────────────────────────────────────────────────────
+  restoreToken();
+  render();
+  if (CONFIG.CLIENT_ID) {
+    refresh();
+    if (!initGsi()) {
+      var tries = 0;
+      var wait = setInterval(function () { if (initGsi() || ++tries > 100) clearInterval(wait); }, 100);
+    }
+  }
+})();
+</script>
+</body>
+</html>
