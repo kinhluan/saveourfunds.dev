@@ -11,7 +11,7 @@
 // Tabs (created on first use):
 //   Noel           one row per participant; column G is the số báo danh, numbered when the book is locked
 //   Noel Config    B1 = OPEN | LOCKED, B2 = when it was locked
-//   Noel Ghép cặp  the chain; hidden so the organizer does not spoil it by accident
+//   Noel Ghép cặp  the chain: who gives to whom, and when each person drew
 
 const NOEL_CLIENT_ID = '39610449376-tjn77p7i71ff3p185rq90lkeaer9e0lp.apps.googleusercontent.com'; // OAuth Web client ID, the same value as CLIENT_ID in noel.html
 const NOEL_DOMAIN = 'mservice.com.vn';
@@ -88,6 +88,7 @@ function noelName(raw) {
 function noelStatus(user) {
   const phase = noelPhase();
   const rows = phase === 'LOCKED' ? noelEnsureNumbers(noelRows().rows) : noelRows().rows;
+  const pairs = phase === 'LOCKED' ? noelPairs() : [];
   const out = { ok: true, phase: phase, count: rows.length };
   if (!user) return out;
 
@@ -101,7 +102,7 @@ function noelStatus(user) {
   };
   out.participants = rows.map(function (r) { return { id: r.email, name: r.name, picture: r.picture }; });
   if (phase === 'LOCKED' && me) {
-    const pair = noelPairs().filter(function (p) { return p.giver === user.email; })[0];
+    const pair = pairs.filter(function (p) { return p.giver === user.email; })[0];
     // The recipient's number stays hidden until this person has drawn; their own is never sent.
     if (pair && pair.drawnAt) out.draw = noelRecipient(rows, pair);
   }
@@ -307,7 +308,6 @@ function noelWritePairs(pairs) {
       return [p.giver, clean(p.giverName, 80), p.receiver, clean(p.receiverName, 80), p.drawnAt];
     }));
   }
-  if (!sheet.isSheetHidden()) sheet.hideSheet();
 }
 
 function noelPairs() {
@@ -363,6 +363,7 @@ function noelSheet(name, headers) {
     sheet.getRange(1, 1, 1, headers.length).setValues([headers]).setFontWeight('bold');
     sheet.setFrozenRows(1);
   }
+  if (sheet.isSheetHidden()) sheet.showSheet(); // earlier versions hid the pairs tab
   return sheet;
 }
 
