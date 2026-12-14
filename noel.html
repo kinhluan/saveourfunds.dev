@@ -355,7 +355,7 @@ textarea:focus{outline:none;border-color:var(--spruce);box-shadow:0 0 0 3px rgba
     DOMAIN: 'mservice.com.vn',
     EVENT_AT: '2026-12-24T18:30:00+07:00',
     PLACE: 'Mây Farm, 77/50/9 Chuyên Dùng Chính, Q7',
-    MIN_GIFT: 'Từ 200.000đ trở lên',
+    MIN_GIFT: 'Từ 400.000đ trở lên',
     POLL_MS: 60000,         // how often an open page checks whether the book has been locked
     TOKEN_KEY: 'noel.idToken'
   };
@@ -664,7 +664,7 @@ textarea:focus{outline:none;border-color:var(--spruce);box-shadow:0 0 0 3px rgba
     var form = el('form');
     var label = el('label', 'field', 'Bạn đang mong quà gì?');
     label.htmlFor = 'wishlist';
-    label.append(el('span', null, 'Sở thích, món đang cần, hay cả món “xin kiếu”. Quà từ 200.000đ trở lên.'));
+    label.append(el('span', null, 'Sở thích, món đang cần, hay cả món “xin kiếu”. Quà từ 400.000đ trở lên.'));
     var area = el('textarea');
     area.id = 'wishlist';
     area.maxLength = 300;
@@ -736,7 +736,7 @@ textarea:focus{outline:none;border-color:var(--spruce);box-shadow:0 0 0 3px rgba
     wish.append(el('span', 'k', 'Wishlist của ' + shortName(draw.name)));
     wish.append(el('q', null, draw.wishlist || 'Chưa có gợi ý nào, tha hồ sáng tạo nha!'));
     box.append(wish);
-    box.append(el('p', 'note', 'Suỵt, giữ bí mật nha! 🤫 Chuẩn bị quà từ 200.000đ và mang tới tiệc tối Thứ 5, 24/12 lúc 18:30' + (CONFIG.PLACE ? ' tại ' + CONFIG.PLACE : '') + '.'));
+    box.append(el('p', 'note', 'Suỵt, giữ bí mật nha! 🤫 Chuẩn bị quà từ 400.000đ và mang tới tiệc tối Thứ 5, 24/12 lúc 18:30' + (CONFIG.PLACE ? ' tại ' + CONFIG.PLACE : '') + '.'));
     if (draw.number) {
       var no = pad(draw.number);
       var tag = el('div', 'tag');
