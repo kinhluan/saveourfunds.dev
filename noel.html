@@ -94,6 +94,8 @@ h1 .tail{display:block;margin-top:14px;font-size:.36em;font-weight:500;font-styl
 
 .facts{list-style:none;margin:28px 0 0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--hair);border:1px solid var(--hair);border-radius:16px;overflow:hidden;max-width:520px}
 .facts li{padding:14px 16px;background:rgba(11,26,18,.72)}
+.facts li.wide{grid-column:1/-1}
+.facts .v.deadline{color:var(--gold)}
 .facts .k{display:block;font-family:var(--mono);font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:var(--ash)}
 .facts .v{display:block;margin-top:4px;font-weight:600;color:var(--snow)}
 .facts .v.tbd{color:var(--ash);font-weight:500;font-style:italic}
@@ -292,6 +294,7 @@ textarea:focus{outline:none;border-color:var(--spruce);box-shadow:0 0 0 3px rgba
         <li><span class="k">Giờ</span><span class="v">18:30</span></li>
         <li><span class="k">Địa điểm</span><span class="v" id="place"></span></li>
         <li><span class="k">Giá trị quà</span><span class="v" id="min-gift"></span></li>
+        <li class="wide"><span class="k">Chốt sổ ghi danh</span><span class="v deadline">23:59 · Thứ 4, 16/12/2026</span></li>
       </ul>
       <div class="countdown" id="countdown" role="timer" aria-label="Thời gian còn lại tới buổi đổi quà">
         <div><b id="cd-d">--</b><span>Ngày</span></div>
@@ -316,7 +319,7 @@ textarea:focus{outline:none;border-color:var(--spruce);box-shadow:0 0 0 3px rgba
     <p class="sub">Chỉ 3 bước thôi, và bí mật được giữ kín tới phút khui quà!</p>
     <ol class="steps">
       <li><b>Ghi danh bằng email công ty</b><p>Đăng nhập Google bằng tài khoản @mservice.com.vn, rồi “thả thính” vài món bạn đang mê để ông già Noel có ý tưởng.</p></li>
-      <li><b>Quay xem mình tặng ai</b><p>BTC chốt sổ xong là vòng quay mở. Trúng ai thì bạn âm thầm chuẩn bị quà cho người đó. Yên tâm, ai cũng có đúng một món quà, không ai bị bỏ lại!</p></li>
+      <li><b>Quay xem mình tặng ai</b><p>BTC chốt sổ lúc 23:59 Thứ 4, 16/12, xong là vòng quay mở. Trúng ai thì bạn âm thầm chuẩn bị quà cho người đó. Yên tâm, ai cũng có đúng một món quà, không ai bị bỏ lại!</p></li>
       <li><b>Khui quà tối 24/12</b><p>Mang quà tới tiệc, người nhận khui quà rồi cả team cùng đoán xem ông già Noel bí mật là ai. Hồi hộp lắm đó!</p></li>
     </ol>
   </section>
@@ -633,7 +636,7 @@ textarea:focus{outline:none;border-color:var(--spruce);box-shadow:0 0 0 3px rgba
     f.append(el('h2', null, locked ? 'Đăng nhập để quay nào!' : 'Nhập hội ông già Noel'));
     f.append(el('p', null, locked
       ? 'Sổ đã chốt! Đăng nhập bằng tài khoản đã ghi danh để quay xem bạn tặng quà cho ai.'
-      : 'Đăng nhập bằng tài khoản Google công ty (@' + CONFIG.DOMAIN + ') là ghi danh được liền.'));
+      : 'Đăng nhập bằng tài khoản Google công ty (@' + CONFIG.DOMAIN + ') là ghi danh được liền. Hạn chót 23:59 Thứ 4, 16/12 nha!'));
     var slot = el('div', 'gbtn');
     f.append(slot);
     if (state.error) f.append(el('p', 'msg err', state.error));
@@ -660,7 +663,7 @@ textarea:focus{outline:none;border-color:var(--spruce);box-shadow:0 0 0 3px rgba
     var f = fragment();
     var editing = state.me && state.me.registered;
     f.append(el('h2', null, editing ? 'Sửa wishlist' : 'Ghi wishlist & nhập hội'));
-    f.append(el('p', null, 'Ông già Noel của bạn sẽ đọc dòng này sau khi quay trúng bạn, nên cứ thật lòng nha!'));
+    f.append(el('p', null, 'Ông già Noel của bạn sẽ đọc dòng này sau khi quay trúng bạn, nên cứ thật lòng nha! Sửa thoải mái tới 23:59 Thứ 4, 16/12.'));
     var form = el('form');
     var label = el('label', 'field', 'Bạn đang mong quà gì?');
     label.htmlFor = 'wishlist';
@@ -708,7 +711,7 @@ textarea:focus{outline:none;border-color:var(--spruce);box-shadow:0 0 0 3px rgba
   function registeredView() {
     var f = fragment();
     f.append(el('h2', null, 'Bạn đã nhập hội! 🎉'));
-    f.append(el('p', null, 'BTC chốt sổ xong là vòng quay tự mở ngay tại đây, bạn không cần làm gì thêm.'));
+    f.append(el('p', null, 'BTC chốt sổ lúc 23:59 Thứ 4, 16/12, xong là vòng quay tự mở ngay tại đây, bạn không cần làm gì thêm.'));
     var wish = el('div', 'wish');
     wish.append(el('span', 'k', 'Wishlist của bạn'));
     wish.append(el('q', null, state.me.wishlist));
