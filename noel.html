@@ -357,7 +357,7 @@ textarea:focus{outline:none;border-color:var(--spruce);box-shadow:0 0 0 3px rgba
     ENDPOINT: 'https://script.google.com/macros/s/AKfycbwOfsK_zk5iT7PcHBdWBqq5UDrU1CjuMMr8tv4hBZ949ER5TNxp6hJmanIYirw30lM/exec',
     DOMAIN: 'mservice.com.vn',
     EVENT_AT: '2026-12-24T18:30:00+07:00',
-    PLACE: 'Mây Farm, 77/50/9 Chuyên Dùng Chính, Q7',
+    PLACE: '',              // venue not settled yet; shown as "Chưa chốt"
     MIN_GIFT: 'Từ 400.000đ trở lên',
     POLL_MS: 60000,         // how often an open page checks whether the book has been locked
     TOKEN_KEY: 'noel.idToken'
@@ -401,7 +401,7 @@ textarea:focus{outline:none;border-color:var(--spruce);box-shadow:0 0 0 3px rgba
   }
 
   // ── static bits: facts and countdown ───────────────────────────────────────
-  $('place').textContent = CONFIG.PLACE || 'Sắp công bố';
+  $('place').textContent = CONFIG.PLACE || 'Chưa chốt';
   if (!CONFIG.PLACE) $('place').classList.add('tbd');
   $('min-gift').textContent = CONFIG.MIN_GIFT;
 
