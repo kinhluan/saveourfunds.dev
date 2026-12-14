@@ -143,7 +143,9 @@ function noelDraw(user) {
     if (!noelFind(rows, user.email)) return { ok: false, error: 'not_registered' };
 
     let pairs = noelPairs();
-    if (!pairs.length) pairs = noelMakePairs(rows); // B1 was set to LOCKED by hand instead of via the menu
+    // No chain yet (B1 set to LOCKED by hand), or a broken one that nobody has drawn from yet (for
+    // example built from duplicated rows): build it again from the current, de-duplicated list.
+    if (!pairs.length || (!noelPairsOk(pairs, rows) && !pairs.some(function (p) { return p.drawnAt; }))) pairs = noelMakePairs(rows);
     noelCheckPairs(pairs);
     const pair = pairs.filter(function (p) { return p.giver === user.email; })[0];
     if (!pair) return { ok: false, error: 'no_pair' };
@@ -157,7 +159,12 @@ function noelDraw(user) {
 // ── sheet menu ──────────────────────────────────────────────────────────────────
 function noelLockMenu() {
   const ui = SpreadsheetApp.getUi();
-  const count = noelRows().rows.length;
+  const data = noelRows();
+  const count = data.rows.length;
+  if (data.duplicates.length) {
+    const lines = data.duplicates.map(function (r) { return 'dòng ' + r.row + ': ' + r.email; }).join('\n');
+    ui.alert('Có ' + data.duplicates.length + ' dòng trùng email', 'Các dòng này sẽ không được tính (mỗi email chỉ tính 1 lần). Nên xoá chúng đi:\n' + lines, ui.ButtonSet.OK);
+  }
   if (noelPhase() === 'LOCKED' && noelPairs().length) { ui.alert('Đã chốt sổ và ghép cặp rồi.'); return; }
   if (count < NOEL_MIN_PEOPLE) { ui.alert('Cần ít nhất ' + NOEL_MIN_PEOPLE + ' người, hiện có ' + count + '.'); return; }
   const ok = ui.alert('Chốt sổ với ' + count + ' người?',
@@ -291,6 +298,13 @@ function noelNumber(rows) {
   sheet.getRange(2, NOEL_NUMBER_COL, column.length, 1).setValues(column);
 }
 
+// The chain is usable when it has no repeats and covers exactly the people now in the list.
+function noelPairsOk(pairs, rows) {
+  try { noelCheckPairs(pairs); } catch (err) { return false; }
+  if (pairs.length !== rows.length) return false;
+  return rows.every(function (r) { return pairs.some(function (p) { return p.giver === r.email; }); });
+}
+
 function noelCheckPairs(pairs) {
   const givers = {}, receivers = {};
   pairs.forEach(function (p) {
@@ -329,10 +343,18 @@ function noelRows() {
   const sheet = noelSheet(NOEL_SHEET, NOEL_HEADERS);
   const n = sheet.getLastRow() - 1;
   const values = n > 0 ? sheet.getRange(2, 1, n, NOEL_HEADERS.length).getValues() : [];
+  // A row copied or pasted twice in the sheet must not count as a second person: the first row of
+  // each email wins, later ones are reported as duplicates and left out of the list and the chain.
+  const seen = {}, duplicates = [];
   const rows = values.map(function (r, i) {
     return { row: i + 2, email: String(r[0]).trim().toLowerCase(), name: String(r[1]), wishlist: String(r[2]), picture: String(r[3]), number: r[6] === '' ? '' : Number(r[6]) };
-  }).filter(function (r) { return r.email; });
-  return { sheet: sheet, rows: rows };
+  }).filter(function (r) {
+    if (!r.email) return false;
+    if (seen[r.email]) { duplicates.push(r); return false; }
+    seen[r.email] = true;
+    return true;
+  });
+  return { sheet: sheet, rows: rows, duplicates: duplicates };
 }
 
 function noelFind(rows, email) {
