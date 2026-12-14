@@ -9,7 +9,7 @@
 // drawn, and everybody receives exactly one gift. The wheel on the page only reveals that assignment.
 //
 // Tabs (created on first use):
-//   Noel           one row per participant; column G is the số báo danh, numbered when the book is locked
+//   Noel           one row per participant; column G is the số báo danh, shuffled when the book is locked
 //   Noel Config    B1 = OPEN | LOCKED, B2 = when it was locked
 //   Noel Ghép cặp  the chain: who gives to whom, and when each person drew
 
@@ -21,7 +21,7 @@ const NOEL_PAIRS_SHEET = 'Noel Ghép cặp';
 const NOEL_MIN_PEOPLE = 3;
 const NOEL_WISHLIST_MAX = 300;
 const NOEL_HEADERS = ['Email', 'Tên', 'Wishlist', 'Avatar', 'Đăng ký lúc', 'Cập nhật lúc', 'Số báo danh'];
-const NOEL_NUMBER_COL = 7; // filled at lock time, in sign-up order; written on the gift so it reaches the right person
+const NOEL_NUMBER_COL = 7; // filled at lock time, shuffled; written on the gift so it reaches the right person
 const NOEL_PAIR_HEADERS = ['Người tặng (email)', 'Người tặng', 'Người nhận (email)', 'Người nhận', 'Đã quay lúc'];
 
 function onOpen() {
@@ -285,14 +285,20 @@ function noelEnsureNumbers(rows, alreadyLocked) {
   }
 }
 
-// Numbers everyone 1…N in sign-up order (sheet order) in column G; an empty list clears the column.
+// Numbers everyone 1…N in a random order in column G, so a number says nothing about where a person
+// sits in the sign-up list; an empty list clears the column.
 function noelNumber(rows) {
   const sheet = noelSheet(NOEL_SHEET, NOEL_HEADERS);
   sheet.getRange(1, NOEL_NUMBER_COL).setValue(NOEL_HEADERS[NOEL_NUMBER_COL - 1]).setFontWeight('bold');
   const last = sheet.getLastRow();
   if (last < 2) return;
+  const numbers = rows.map(function (r, i) { return i + 1; });
+  for (let i = numbers.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const t = numbers[i]; numbers[i] = numbers[j]; numbers[j] = t;
+  }
   const byRow = {};
-  rows.forEach(function (r, i) { byRow[r.row] = i + 1; });
+  rows.forEach(function (r, i) { byRow[r.row] = numbers[i]; });
   const column = [];
   for (let row = 2; row <= last; row++) column.push([byRow[row] || '']);
   sheet.getRange(2, NOEL_NUMBER_COL, column.length, 1).setValues(column);
