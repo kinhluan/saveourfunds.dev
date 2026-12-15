@@ -3,7 +3,7 @@
 // → Save → Deploy → New deployment → Web app, Execute as: Me, Who has access: Anyone → Authorize.
 // Put the /exec URL in ENDPOINT in noel.html.
 //
-// Round 1: people sign in with Google (@mservice.com.vn only) and register with a gift wishlist.
+// Round 1: people sign in with any Google account and register with a gift wishlist.
 // Round 2: the organizer picks 🎄 Noel → Chốt sổ & ghép cặp in the sheet. That closes registration and
 // builds one closed gift chain (A→B→C→…→A), so nobody draws themselves, nobody draws a person already
 // drawn, and everybody receives exactly one gift. The wheel on the page only reveals that assignment.
@@ -14,7 +14,7 @@
 //   Noel Ghép cặp  the chain: who gives to whom, and when each person drew
 
 const NOEL_CLIENT_ID = '39610449376-tjn77p7i71ff3p185rq90lkeaer9e0lp.apps.googleusercontent.com'; // OAuth Web client ID, the same value as CLIENT_ID in noel.html
-const NOEL_DOMAIN = 'mservice.com.vn';
+const NOEL_DOMAIN = ''; // '' = any Google account; set e.g. 'mservice.com.vn' to allow only that Workspace
 const NOEL_SHEET = 'Noel';
 const NOEL_CONFIG_SHEET = 'Noel Config';
 const NOEL_PAIRS_SHEET = 'Noel Ghép cặp';
@@ -71,7 +71,7 @@ function noelVerify(token) {
   const exp = Number(p.exp);
   if (p.aud !== NOEL_CLIENT_ID) return null;
   if (p.iss !== 'accounts.google.com' && p.iss !== 'https://accounts.google.com') return null;
-  if (String(p.email_verified) !== 'true' || p.hd !== NOEL_DOMAIN || !(exp > now)) return null;
+  if (String(p.email_verified) !== 'true' || (NOEL_DOMAIN && p.hd !== NOEL_DOMAIN) || !(exp > now)) return null;
 
   const user = { email: String(p.email).toLowerCase(), name: noelName(p.name || p.email), picture: String(p.picture || '') };
   cache.put(key, JSON.stringify(user), Math.min(exp - now, 21600));
@@ -226,7 +226,7 @@ function noelSeedTestUsers() {
     const now = new Date();
     let added = 0;
     NOEL_TEST_PEOPLE.forEach(function (p, i) {
-      const email = NOEL_TEST_PREFIX + (i + 1) + '@' + NOEL_DOMAIN;
+      const email = NOEL_TEST_PREFIX + (i + 1) + '@' + (NOEL_DOMAIN || 'example.com');
       if (noelFind(data.rows, email)) return;
       data.sheet.appendRow([email, p[0], p[1], '', now, now]);
       added++;
