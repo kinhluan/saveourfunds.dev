@@ -1288,12 +1288,17 @@ body.game-open{overflow:hidden}
 
   // Hints are spread out: one random letter in each of up to 3 different words. A name with fewer
   // words gets its remaining hints in the longest words, never next to a letter already shown, and
-  // a word is never shown whole.
+  // a word is never shown whole. The first letter of the last word (the given name) is never a hint:
+  // it gives the answer away.
   function hintTiles(words) {
     var want = Math.max(1, Math.min(GIVEN_LETTERS, game.tiles.length - 1));
+    var banned = words.length ? words[words.length - 1][0] : -1;
+    var allowed = function (i) { return i !== banned; };
     var picked = [];
-    shuffled(words.map(function (w, i) { return i; })).slice(0, want).forEach(function (wi) {
-      picked.push(shuffled(words[wi])[0]);
+    shuffled(words.map(function (w, i) { return i; })).forEach(function (wi) {
+      if (picked.length >= want) return;
+      var options = shuffled(words[wi]).filter(allowed);
+      if (options.length) picked.push(options[0]);
     });
     var byLength = words.slice().sort(function (a, b) { return b.length - a.length; });
     for (var round = 0; picked.length < want && round < 4; round++) {
@@ -1302,7 +1307,7 @@ body.game-open{overflow:hidden}
         var shownHere = w.filter(function (i) { return picked.indexOf(i) >= 0; }).length;
         if (shownHere >= w.length - 1) return;
         var free = shuffled(w).filter(function (i) {
-          return picked.indexOf(i) < 0 && picked.indexOf(i - 1) < 0 && picked.indexOf(i + 1) < 0;
+          return allowed(i) && picked.indexOf(i) < 0 && picked.indexOf(i - 1) < 0 && picked.indexOf(i + 1) < 0;
         });
         if (free.length) picked.push(free[0]);
       });
