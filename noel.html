@@ -1227,9 +1227,13 @@ body.game-open{overflow:hidden}
     var box = el('div', 'tiles');
     box.setAttribute('aria-label', 'Tên ông già Noel, ' + name.replace(/\s+/g, '').length + ' chữ cái');
     game.tiles = [];
+    var words = []; // tile indexes, one list per word
     name.split(/\s+/).forEach(function (word) {
       var w = el('div', 'word');
+      var idx = [];
+      words.push(idx);
       Array.from(word).forEach(function (ch) {
+        idx.push(game.tiles.length);
         var t = el('span', 'tile');
         var face = el('i');
         face.setAttribute('data-ch', ch);
@@ -1248,14 +1252,8 @@ body.game-open{overflow:hidden}
     actions.append(reveal);
     gameBody.append(actions);
 
-    // turn 3 random letters, a beat after the tiles appear so the flip is seen
-    var order = game.tiles.map(function (t, i) { return i; });
-    for (var i = order.length - 1; i > 0; i--) {
-      var j = Math.floor(Math.random() * (i + 1));
-      var x = order[i]; order[i] = order[j]; order[j] = x;
-    }
-    var given = Math.max(1, Math.min(GIVEN_LETTERS, game.tiles.length - 1));
-    order.slice(0, given).forEach(function (idx, k) {
+    // turn the hint letters a beat after the tiles appear, so the flip is seen
+    hintTiles(words).forEach(function (idx, k) {
       setTimeout(function () { game.tiles[idx].classList.add('open', 'given'); }, 250 + k * 180);
     });
 
@@ -1277,6 +1275,39 @@ body.game-open{overflow:hidden}
       game.raf = requestAnimationFrame(tick);
     }
     game.raf = requestAnimationFrame(tick);
+  }
+
+  function shuffled(list) {
+    var a = list.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var x = a[i]; a[i] = a[j]; a[j] = x;
+    }
+    return a;
+  }
+
+  // Hints are spread out: one random letter in each of up to 3 different words. A name with fewer
+  // words gets its remaining hints in the longest words, never next to a letter already shown, and
+  // a word is never shown whole.
+  function hintTiles(words) {
+    var want = Math.max(1, Math.min(GIVEN_LETTERS, game.tiles.length - 1));
+    var picked = [];
+    shuffled(words.map(function (w, i) { return i; })).slice(0, want).forEach(function (wi) {
+      picked.push(shuffled(words[wi])[0]);
+    });
+    var byLength = words.slice().sort(function (a, b) { return b.length - a.length; });
+    for (var round = 0; picked.length < want && round < 4; round++) {
+      byLength.forEach(function (w) {
+        if (picked.length >= want) return;
+        var shownHere = w.filter(function (i) { return picked.indexOf(i) >= 0; }).length;
+        if (shownHere >= w.length - 1) return;
+        var free = shuffled(w).filter(function (i) {
+          return picked.indexOf(i) < 0 && picked.indexOf(i - 1) < 0 && picked.indexOf(i + 1) < 0;
+        });
+        if (free.length) picked.push(free[0]);
+      });
+    }
+    return picked.sort(function (a, b) { return a - b; });
   }
 
   function gameReveal() {
