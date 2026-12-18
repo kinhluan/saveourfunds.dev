@@ -23,6 +23,9 @@ const NOEL_WISHLIST_MAX = 300;
 const NOEL_HEADERS = ['Email', 'Tên', 'Wishlist', 'Avatar', 'Đăng ký lúc', 'Cập nhật lúc', 'Số báo danh'];
 const NOEL_NUMBER_COL = 7; // filled at lock time, shuffled; written on the gift so it reaches the right person
 const NOEL_PAIR_HEADERS = ['Người tặng (email)', 'Người tặng', 'Người nhận (email)', 'Người nhận', 'Đã quay lúc'];
+// Organizers: at the party they look up số báo danh ↔ name and run the guess-your-Santa game, which
+// needs every giver's name. Nobody else ever receives the chain.
+const NOEL_ADMINS = ['thai.nguyen6@mservice.com.vn'];
 
 function onOpen() {
   SpreadsheetApp.getUi().createMenu('🎄 Noel')
@@ -46,6 +49,7 @@ function noelPost(body) {
     if (!user) return json({ ok: false, error: 'signin_required' });
     if (body.action === 'noel_register') return json(noelRegister(user, body.wishlist));
     if (body.action === 'noel_draw') return json(noelDraw(user));
+    if (body.action === 'noel_admin') return json(noelAdmin(user));
     return json({ ok: false, error: 'unknown_action' });
   } catch (err) {
     return json({ ok: false, error: String(err && err.message || err) });
@@ -98,7 +102,8 @@ function noelStatus(user) {
     name: me ? me.name : user.name,
     picture: user.picture,
     registered: !!me,
-    wishlist: me ? me.wishlist : ''
+    wishlist: me ? me.wishlist : '',
+    admin: noelIsAdmin(user)
   };
   out.participants = rows.map(function (r) { return { id: r.email, name: r.name, picture: r.picture }; });
   if (phase === 'LOCKED' && me) {
@@ -154,6 +159,30 @@ function noelDraw(user) {
   } finally {
     lock.releaseLock();
   }
+}
+
+// ── organizer desk ──────────────────────────────────────────────────────────────
+function noelIsAdmin(user) {
+  return !!user && NOEL_ADMINS.indexOf(user.email) >= 0;
+}
+
+// Everyone with their số báo danh and who gives them a gift, for the gift desk and the guessing game.
+function noelAdmin(user) {
+  if (!noelIsAdmin(user)) return { ok: false, error: 'forbidden' };
+  if (noelPhase() !== 'LOCKED') return { ok: false, error: 'not_locked' };
+  const rows = noelEnsureNumbers(noelRows().rows);
+  const pairs = noelPairs();
+  if (!pairs.length) return { ok: false, error: 'not_locked' };
+  const people = rows.map(function (r) {
+    const pair = pairs.filter(function (p) { return p.receiver === r.email; })[0];
+    const giver = pair ? noelFind(rows, pair.giver) : null;
+    return {
+      id: r.email, name: r.name, picture: r.picture, number: r.number,
+      giver: pair ? { name: giver ? giver.name : pair.giverName, picture: giver ? giver.picture : '' } : null
+    };
+  });
+  people.sort(function (a, b) { return (Number(a.number) || 999) - (Number(b.number) || 999); });
+  return { ok: true, people: people };
 }
 
 // ── sheet menu ──────────────────────────────────────────────────────────────────
