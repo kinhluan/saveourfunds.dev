@@ -349,6 +349,46 @@ textarea:focus{outline:none;border-color:var(--spruce);box-shadow:0 0 0 3px rgba
 body.game-open{overflow:hidden}
 @media (prefers-reduced-motion:reduce){.tile i{transition:none}.timer.hurry b{animation:none}}
 
+/* ── lucky wheel: organizers spin for Santa's prizes ── */
+.desk-tools{display:flex;flex-wrap:wrap;gap:10px}
+.desk-lucky{
+  border:0;border-radius:999px;min-height:44px;padding:0 20px;cursor:pointer;
+  background:var(--gold);color:var(--pine);font-weight:700;font-size:15px;
+  box-shadow:0 10px 24px -12px rgba(232,185,90,.8);
+}
+.desk-lucky:hover{background:var(--gold-soft)}
+.lucky-head{min-width:0}
+.lucky-head h2{margin:0;font-family:var(--serif);font-weight:700;font-size:clamp(26px,3.6vw,40px);line-height:1.1}
+.lucky-head h2 em{font-style:italic;color:var(--gold)}
+.lucky-head p{margin:4px 0 0;color:var(--ash);font-size:clamp(14px,1.5vw,17px)}
+.lucky-body{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,300px);gap:clamp(20px,3vw,40px);align-items:center;padding-top:clamp(16px,3vh,32px)}
+@media (max-width:820px),(orientation:portrait){.lucky-body{grid-template-columns:1fr;align-items:start}}
+.lucky-stage{display:flex;flex-direction:column;align-items:center;gap:clamp(14px,2.4vh,24px);min-width:0}
+.lucky-stage .wheel-wrap{width:min(100%,calc(100vh - 295px),640px);min-width:240px;margin:37px 0 0}
+.lucky-stage .pointer{width:22px;height:84px;top:-47px;transform-origin:50% 13%}
+.lucky-stage .hub{font-size:clamp(13px,1.8vw,18px)}
+.lucky-stage .hub[disabled]{opacity:.85}
+.lucky-result{min-height:clamp(70px,10vh,96px);display:flex;align-items:center;justify-content:center;text-align:center}
+.lucky-result .msg-line{color:var(--ash);font-size:clamp(16px,1.8vw,20px)}
+.lucky-win{display:flex;align-items:center;gap:16px;padding:12px 26px 12px 12px;border-radius:999px;background:rgba(247,243,234,.08);border:1.5px solid var(--gold);animation:pop .5s cubic-bezier(.3,1.5,.5,1)}
+.lucky-win img,.lucky-win .ph{width:64px;height:64px;border-radius:50%;object-fit:cover;background:var(--spruce);flex:none}
+.lucky-win .ph{display:grid;place-items:center;font-family:var(--serif);font-size:26px}
+.lucky-win span{text-align:left;font-size:clamp(15px,1.6vw,18px);color:var(--ash)}
+.lucky-win b{display:block;font-family:var(--serif);font-size:clamp(24px,3.2vw,36px);line-height:1.1;color:var(--gold)}
+@keyframes pop{from{transform:scale(.6);opacity:0}}
+.lucky-side{align-self:stretch;display:flex;flex-direction:column;gap:12px;min-height:0;padding:18px;border-radius:20px;background:rgba(22,59,41,.55);border:1px solid var(--hair)}
+.lucky-side h3{margin:0;font-family:var(--mono);font-size:11px;font-weight:400;letter-spacing:.18em;text-transform:uppercase;color:var(--gold-soft)}
+.lucky-side ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;overflow:auto;max-height:52vh}
+.lucky-side li{display:flex;align-items:center;gap:10px;font-size:15px}
+.lucky-side li .k{flex:none;width:26px;font-family:var(--mono);font-size:11px;color:var(--ash)}
+.lucky-side li img,.lucky-side li .ph{width:32px;height:32px;border-radius:50%;object-fit:cover;flex:none;background:var(--spruce)}
+.lucky-side li .ph{display:grid;place-items:center;font-size:13px}
+.lucky-side .none{color:var(--ash);font-size:14px}
+.lucky-reset{margin-top:auto;align-self:flex-start;border:1px solid var(--hair);background:transparent;color:var(--chalk);border-radius:999px;min-height:40px;padding:0 16px;cursor:pointer;font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase}
+.lucky-reset:hover{border-color:var(--berry);color:var(--berry)}
+.confetti{position:fixed;inset:0;z-index:60;pointer-events:none}
+@media (prefers-reduced-motion:reduce){.lucky-win{animation:none}}
+
 /* ── colophon ─────────────────────────────── */
 .colophon{
   display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 24px;
@@ -416,7 +456,10 @@ body.game-open{overflow:hidden}
         <h3 id="desk-title">Bàn <em>phát quà</em></h3>
         <p class="sub">Gõ số báo danh hoặc tên để tra. Chạm vào một người để chơi đoán ông già Noel của họ.</p>
       </div>
-      <button type="button" class="desk-reload" id="desk-reload">Tải lại</button>
+      <div class="desk-tools">
+        <button type="button" class="desk-lucky" id="desk-lucky">🎡 Vòng quay may mắn</button>
+        <button type="button" class="desk-reload" id="desk-reload">Tải lại</button>
+      </div>
     </div>
     <label class="desk-search">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
@@ -456,6 +499,31 @@ body.game-open{overflow:hidden}
     <button type="button" class="game-close" id="game-close" aria-label="Đóng">✕</button>
   </div>
   <div class="game-body" id="game-body"></div>
+</div>
+
+<div class="game lucky" id="lucky" role="dialog" aria-modal="true" aria-labelledby="lucky-title" hidden>
+  <div class="game-top">
+    <div class="lucky-head">
+      <h2 id="lucky-title">Vòng quay <em>may mắn</em></h2>
+      <p id="lucky-left"></p>
+    </div>
+    <button type="button" class="game-close" id="lucky-close" aria-label="Đóng">✕</button>
+  </div>
+  <div class="lucky-body">
+    <div class="lucky-stage">
+      <div class="wheel-wrap">
+        <canvas id="lucky-canvas" role="img" aria-label="Vòng quay may mắn"></canvas>
+        <svg class="pointer" id="lucky-pointer" viewBox="0 0 20 76" aria-hidden="true"><path d="M10 75L5.6 15.2a8 8 0 1 1 8.8 0z" fill="#C8102E" stroke="#F7F3EA" stroke-width="2" stroke-linejoin="round"/><circle cx="10" cy="10" r="3" fill="#F7F3EA"/></svg>
+        <button type="button" class="hub" id="lucky-spin">Quay</button>
+      </div>
+      <div class="lucky-result" id="lucky-result" aria-live="polite"></div>
+    </div>
+    <aside class="lucky-side">
+      <h3>Đã trúng quà</h3>
+      <ol id="lucky-winners"></ol>
+      <button type="button" class="lucky-reset" id="lucky-reset">Quay lại từ đầu</button>
+    </aside>
+  </div>
 </div>
 
 <footer class="colophon">
@@ -993,13 +1061,18 @@ body.game-open{overflow:hidden}
     return f;
   }
 
-  function drawWheel(canvas, people, angle) {
+  function drawWheel(canvas, people, angle, pegs) {
     var size = canvas.clientWidth;
     if (!size) return;
     var dpr = Math.min(window.devicePixelRatio || 1, 2);
     if (canvas.width !== Math.round(size * dpr)) { canvas.width = Math.round(size * dpr); canvas.height = Math.round(size * dpr); }
     var ctx = canvas.getContext('2d');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    paintWheel(ctx, size, people, angle, pegs);
+  }
+
+  // Paints a wheel of size css pixels into ctx (already scaled for the screen).
+  function paintWheel(ctx, size, people, angle, pegs) {
     var r = size / 2, n = Math.max(people.length, 1), seg = Math.PI * 2 / n;
     ctx.clearRect(0, 0, size, size);
     ctx.save();
@@ -1033,6 +1106,23 @@ body.game-open{overflow:hidden}
       while (label.length > 1 && ctx.measureText(label).width > maxText) label = label.slice(0, -2) + '…';
       ctx.fillText(label, r - 16, 0);
       ctx.restore();
+    }
+    // Pegs on every border between slices: the pointer flicks over them.
+    if (pegs && people.length > 1) {
+      var pr = Math.max(3, Math.min(7, r * 0.022));
+      for (var k = 0; k < n; k++) {
+        var a = k * seg, px = Math.cos(a) * (r - pr - 6), py = Math.sin(a) * (r - pr - 6);
+        ctx.beginPath();
+        ctx.arc(px, py + 1, pr, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(0,0,0,.35)';
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(px, py, pr, 0, Math.PI * 2);
+        var g = ctx.createRadialGradient(px - pr / 3, py - pr / 3, pr / 5, px, py, pr);
+        g.addColorStop(0, '#FFF6DA'); g.addColorStop(0.5, '#E8B95A'); g.addColorStop(1, '#9A6B1F');
+        ctx.fillStyle = g;
+        ctx.fill();
+      }
     }
     ctx.restore();
     ctx.beginPath();
@@ -1130,6 +1220,7 @@ body.game-open{overflow:hidden}
 
   function drawDeskList() {
     var list = $('desk-list'), msg = $('desk-msg'), raw = $('desk-q').value, q = fold(raw);
+    $('desk-lucky').disabled = !(desk.people && desk.people.length);
     list.innerHTML = '';
     msg.hidden = true;
     if (desk.error) { msg.hidden = false; msg.textContent = desk.error; return; }
@@ -1335,6 +1426,318 @@ body.game-open{overflow:hidden}
       next.focus();
     }, reduceMotion ? 0 : closed.length * 70 + 500);
   }
+
+  // ── lucky wheel ────────────────────────────────────────────────────────────
+  // Organizers spin everyone who joined to hand out Santa's prizes. Whoever wins leaves the wheel for
+  // the next spin. Nothing is saved: a reload, or "Quay lại từ đầu", puts everyone back.
+  var lucky = { angle: 0, spinning: false, winners: [] };
+
+  function luckyWon(id) { return lucky.winners.some(function (w) { return w.id === id; }); }
+  function luckyPool() { return (desk.people || []).filter(function (p) { return !luckyWon(p.id); }); }
+
+  function luckyRandom(n) {
+    if (window.crypto && crypto.getRandomValues) {
+      var buf = new Uint32Array(1), limit = Math.floor(4294967296 / n) * n;
+      do { crypto.getRandomValues(buf); } while (buf[0] >= limit);
+      return buf[0] % n;
+    }
+    return Math.floor(Math.random() * n);
+  }
+
+  // The wheel is drawn once into a picture (names, pegs, slices); each frame only turns that picture,
+  // so the spin stays smooth on a tablet.
+  var luckyArt = { canvas: document.createElement('canvas'), key: '' };
+  function luckyDraw() {
+    var canvas = $('lucky-canvas'), css = canvas.clientWidth;
+    if (!css) return;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2), px = Math.round(css * dpr);
+    var key = px + '|' + lucky.pool.map(function (p) { return p.id; }).join(',');
+    if (luckyArt.key !== key) {
+      luckyArt.canvas.width = px; luckyArt.canvas.height = px;
+      var art = luckyArt.canvas.getContext('2d');
+      art.setTransform(dpr, 0, 0, dpr, 0, 0);
+      paintWheel(art, css, lucky.pool, 0, true);
+      luckyArt.key = key;
+    }
+    if (canvas.width !== px) { canvas.width = px; canvas.height = px; }
+    var ctx = canvas.getContext('2d');
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, px, px);
+    ctx.translate(px / 2, px / 2);
+    ctx.rotate(lucky.angle);
+    ctx.drawImage(luckyArt.canvas, -px / 2, -px / 2);
+  }
+
+  // keepWheel: update the count and the winners list but leave the wheel as it is, so the winner's
+  // slice stays under the pointer until the next spin.
+  function luckyRender(keepWheel) {
+    if (!keepWheel) lucky.pool = luckyPool();
+    var left = luckyPool().length, total = (desk.people || []).length;
+    $('lucky-left').textContent = left
+      ? left + '/' + total + ' người còn trên vòng quay. Bấm QUAY để tìm người may mắn!'
+      : 'Ai cũng trúng quà rồi! 🎉';
+    $('lucky-spin').disabled = lucky.spinning || !left;
+    var list = $('lucky-winners');
+    list.innerHTML = '';
+    if (!lucky.winners.length) list.append(el('li', 'none', 'Chưa có ai. Quay thôi!'));
+    lucky.winners.forEach(function (w, i) {
+      var li = el('li');
+      li.append(el('span', 'k', pad(i + 1)), avatar(w), el('span', null, w.name));
+      list.append(li);
+    });
+    $('lucky-reset').hidden = !lucky.winners.length;
+    if (!keepWheel) luckyDraw();
+  }
+
+  // At rest the pointer sits in the middle of a slice, never on a peg.
+  function luckyCentre() {
+    if (lucky.pool.length) lucky.angle = -Math.PI / lucky.pool.length;
+  }
+
+  function openLucky() {
+    if (!desk.people || !desk.people.length) return;
+    // Start the sound engine now (this tap counts as a gesture) so the first spin does not stall on it.
+    try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { audio = null; }
+    $('lucky-result').innerHTML = '';
+    document.body.classList.add('game-open');
+    $('lucky').hidden = false;
+    lucky.pool = luckyPool();
+    if (!lucky.spinning) luckyCentre();
+    luckyRender();
+    $('lucky-spin').focus();
+  }
+
+  function closeLucky() {
+    if (lucky.spinning) return;
+    $('lucky').hidden = true;
+    document.body.classList.remove('game-open');
+  }
+
+  // A short wooden "tick" each time a peg passes the pointer.
+  var audio = null, lastTick = 0;
+  function tickSound() {
+    if (!audio) return;
+    var now = audio.currentTime;
+    if (now - lastTick < 0.035) return;
+    lastTick = now;
+    var osc = audio.createOscillator(), gain = audio.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(1500, now);
+    osc.frequency.exponentialRampToValueAtTime(500, now + 0.04);
+    gain.gain.setValueAtTime(0.18, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+    osc.connect(gain).connect(audio.destination);
+    osc.start(now);
+    osc.stop(now + 0.06);
+  }
+
+  // The spin: seven turns that slow down, one slice too far, then a roll back onto the winner.
+  // The pointer is a spring: every peg that passes knocks it aside, and it swings back.
+  function luckySpin() {
+    if (lucky.spinning || !luckyPool().length) return;
+    if (lucky.pool.length !== luckyPool().length) { lucky.pool = luckyPool(); luckyCentre(); luckyDraw(); }
+    var pool = lucky.pool;
+    lucky.spinning = true;
+    $('lucky-spin').disabled = true;
+    $('lucky-close').disabled = true;
+    var result = $('lucky-result');
+    result.innerHTML = '';
+    result.append(el('p', 'msg-line', 'Quay quay quay…'));
+    try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch (e) { audio = null; }
+
+    var index = luckyRandom(pool.length), winner = pool[index];
+    var seg = Math.PI * 2 / pool.length, TAU = Math.PI * 2;
+    function wrap(a) { return ((a + Math.PI) % TAU + TAU) % TAU - Math.PI; }
+
+    // Geometry, in css pixels, with the wheel's top centre as the origin (y down). The pointer swings
+    // about the dot in its head; pegs sit on a ring just inside the rim (see paintWheel).
+    var pointer = $('lucky-pointer'), canvas = $('lucky-canvas');
+    pointer.style.transform = '';
+    var R = canvas.clientWidth / 2, pegR = Math.max(3, Math.min(7, R * 0.022)), ring = R - pegR - 6;
+    var box = pointer.getBoundingClientRect(), wheelTop = canvas.getBoundingClientRect().top; // svg has no offsetTop
+    var pivotY = box.top - wheelTop + box.height * 0.13, reach = 0;
+    var clear = pegR + 2; // peg radius plus half the pointer's shaft
+    function pegAt(phi) { // phi: where the peg is on the wheel, from the top, clockwise
+      var x = ring * Math.sin(phi), y = R - ring * Math.cos(phi) - pivotY, d = Math.sqrt(x * x + y * y);
+      return { a: Math.atan2(x, y), d: d, s: Math.asin(Math.min(1, clear / d)) };
+    }
+    // The pointer catches pegs at the pegs' own height (its tip runs over them), so a peg lets go
+    // once it has moved a little past the top, as on a real prize wheel.
+    reach = pegAt(0).d + pegR * 0.9;
+    var MAX_BEND = 0.7; // radians the pointer can bend before a peg slides under its tip
+    function holds(p, side) { return p.d < reach && Math.abs(p.a + side * p.s) <= MAX_BEND; }
+    // How far a peg can travel past the top before it slips off the pointer's tip.
+    var slip = 0;
+    while (slip < 0.6 && holds(pegAt(slip), 1)) slip += 0.002;
+
+    // Peg k closes slice k on the side the wheel turns towards. The wheel rolls back 2 or 3 times,
+    // 2 or 3 people each time, so it first runs that many people past the winner and stops with the
+    // next peg just past the top, the pointer bent over it. The pointer springs back and the wheel
+    // settles on that person; then every 2 seconds it rolls back again, until it rests on the winner.
+    var steps = [];
+    if (!reduceMotion) {
+      for (var n = 2 + luckyRandom(2); n > 0; n--) steps.push(2 + luckyRandom(2));
+      // A small wheel cannot go that far round: shorten or drop steps until it fits.
+      var room = pool.length - 2;
+      while (steps.length && steps.reduce(function (a, b) { return a + b; }, 0) > room) {
+        if (steps[steps.length - 1] > 1) steps[steps.length - 1]--; else steps.pop();
+      }
+    }
+    var past = steps.reduce(function (a, b) { return a + b; }, 0);
+    var stopPast = reduceMotion ? -seg / 2 : Math.min(slip * 0.6, seg * 0.45);
+    // A rest point keeps the pointer clear of both pegs of its slice.
+    var lo = slip * 1.15, hi = seg - slip * 1.15;
+    function restIn() { return lo < hi ? lo + Math.random() * (hi - lo) : seg * 0.5; }
+    var SPIN = reduceMotion ? 600 : 7000, PAUSE = 2000;
+    // Each move is a critically damped spring: it gets going quickly, then slows smoothly onto its
+    // rest point, with no overshoot and no sudden stop.
+    function damped(u, k) { return (1 - (1 + k * u) * Math.exp(-k * u)) / (1 - (1 + k) * Math.exp(-k)); }
+    // Moves after the spin, as offsets back from where the spin stops.
+    var moves = [], at = SPIN, back = 0, gone = 0;
+    for (var m = 0; m <= steps.length; m++) {
+      if (m > 0) gone += steps[m - 1];
+      var to = stopPast + gone * seg + restIn();
+      var dur = reduceMotion ? 0 : m === 0 ? 1000 : 1300 + steps[m - 1] * 250;
+      moves.push({ start: at, end: at + dur, from: back, to: to });
+      back = to;
+      at += dur + (m < steps.length ? PAUSE : 0);
+    }
+    var END = reduceMotion ? SPIN : at, settle = back;
+    function afterSpin(t) {
+      for (var q = 0; q < moves.length; q++) {
+        var mv = moves[q];
+        if (t < mv.start) return mv.from;
+        if (t < mv.end) return mv.from + (mv.to - mv.from) * damped((t - mv.start) / (mv.end - mv.start), 5);
+      }
+      return settle;
+    }
+    var turns = reduceMotion ? 0 : 7;
+    var from = lucky.angle, target = -((index - past) * seg) + stopPast;
+    var distance = turns * TAU + ((target - from) % TAU + TAU) % TAU;
+    var stop = from + distance, start = performance.now();
+    // Speed builds up over the first moment, then the wheel coasts down (no jump at the start).
+    var ACCEL = reduceMotion ? 0 : 900, top = distance / (ACCEL / 2 + (SPIN - ACCEL) / 3);
+    function spun(t) {
+      if (t < ACCEL) return top * t * t / (2 * ACCEL);
+      var u = (t - ACCEL) / (SPIN - ACCEL);
+      return top * ACCEL / 2 + top * (SPIN - ACCEL) / 3 * (1 - Math.pow(1 - u, 3));
+    }
+
+    var beta = 0, omega = 0, last = start, prevAngle = lucky.angle, landed = false;
+    var sides = {};    // which side of each nearby peg the pointer is on: +1 right, -1 left
+    var lastPhi = {};  // where each nearby peg was last frame
+    var touching = {}; // pegs pressing the pointer last frame
+
+    function frame(now) {
+      var t = now - start, dt = Math.min(1 / 30, (now - last) / 1000);
+      last = now;
+      if (t < SPIN) lucky.angle = from + spun(t);
+      else lucky.angle = stop - (reduceMotion ? 0 : afterSpin(t));
+      var dir = lucky.angle > prevAngle ? 1 : lucky.angle < prevAngle ? -1 : 0;
+      prevAngle = lucky.angle;
+
+      // The pointer is a spring pulling back to straight down…
+      for (var n = Math.ceil(dt / 0.004), h = dt / n, q = 0; q < n; q++) {
+        omega += (-650 * beta - 26 * omega) * h;
+        beta += omega * h;
+      }
+
+      // …and pegs push it aside. A peg in the pointer's way pushes it to the side it was already on.
+      if (!reduceMotion) {
+        beta = Math.max(-MAX_BEND, Math.min(MAX_BEND, beta));
+        var k0 = Math.round(-lucky.angle / seg), nowTouching = {}, seen = {};
+        for (var j = -3; j <= 3; j++) {
+          var k = ((k0 + j) % pool.length + pool.length) % pool.length;
+          if (seen[k]) continue;
+          seen[k] = true;
+          var phi = wrap(lucky.angle + k * seg);
+          var p = pegAt(phi);
+          var side = sides[k] || (beta >= p.a ? 1 : -1);
+          if (holds(p, side) && ((beta - p.a) * side < p.s)) {
+            beta = p.a + side * p.s; // pressed against the peg (or dragged back to its side)
+            omega = 0;
+            nowTouching[k] = true;
+          } else if (lastPhi[k] !== undefined && lastPhi[k] * phi < 0 && Math.abs(phi - lastPhi[k]) < 1) {
+            // A fast peg went right under the pointer within one frame: flick it the way the peg went.
+            // The peg slid under the tip, so the pointer ends up on the side the peg came from.
+            var way = phi > lastPhi[k] ? 1 : -1;
+            beta = way * Math.min(MAX_BEND, Math.max(way * beta, 0) + 0.35);
+            if ((beta - p.a) * -way < p.s) beta = p.a - way * p.s;
+            omega = 0;
+            tickSound();
+          } else if (touching[k]) {
+            tickSound(); // the peg let go of the tip
+          }
+          lastPhi[k] = phi;
+          sides[k] = beta >= p.a ? 1 : -1;
+        }
+        for (var old in lastPhi) if (!seen[old]) { delete lastPhi[old]; delete sides[old]; }
+        touching = nowTouching;
+      }
+      pointer.style.transform = 'translateX(-50%) rotate(' + (-beta * 180 / Math.PI).toFixed(2) + 'deg)';
+      luckyDraw();
+
+      var spinning = t < END;
+      if (!spinning && !landed) { landed = true; announce(); }
+      if (spinning || Math.abs(beta) > 0.003 || Math.abs(omega) > 0.03) requestAnimationFrame(frame);
+      else { pointer.style.transform = ''; lucky.angle %= TAU; }
+    }
+    requestAnimationFrame(frame);
+
+    function announce() {
+      lucky.winners.push(winner);
+      result.innerHTML = '';
+      var card = el('div', 'lucky-win');
+      var text = el('span', null, 'Chúc mừng người may mắn!');
+      text.append(el('b', null, winner.name));
+      card.append(avatar(winner), text);
+      result.append(card);
+      confetti();
+      // Leave the winner's slice under the pointer a moment, then take them off the wheel.
+      setTimeout(function () {
+        lucky.spinning = false;
+        $('lucky-close').disabled = false;
+        luckyRender(true);
+      }, reduceMotion ? 300 : 1200);
+    }
+  }
+
+  function confetti() {
+    if (reduceMotion) return;
+    var c = el('canvas', 'confetti');
+    document.body.append(c);
+    var w = c.width = innerWidth, h = c.height = innerHeight, ctx = c.getContext('2d');
+    var colors = ['#C8102E', '#E8B95A', '#F7F3EA', '#2E6B4A', '#E5394F'];
+    var bits = [];
+    for (var i = 0; i < 160; i++) {
+      bits.push({ x: w / 2, y: h * 0.45, vx: (Math.random() - 0.5) * 16, vy: -Math.random() * 16 - 4,
+        s: 6 + Math.random() * 6, r: Math.random() * 6, vr: (Math.random() - 0.5) * 0.4, c: colors[i % colors.length] });
+    }
+    var start = performance.now();
+    (function frame(now) {
+      ctx.clearRect(0, 0, w, h);
+      bits.forEach(function (b) {
+        b.vy += 0.4; b.vx *= 0.99; b.x += b.vx; b.y += b.vy; b.r += b.vr;
+        ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.r); ctx.fillStyle = b.c;
+        ctx.fillRect(-b.s / 2, -b.s / 4, b.s, b.s / 2); ctx.restore();
+      });
+      if (now - start < 3200) requestAnimationFrame(frame); else c.remove();
+    })(start);
+  }
+
+  $('desk-lucky').onclick = openLucky;
+  $('lucky-close').onclick = closeLucky;
+  $('lucky-spin').onclick = luckySpin;
+  $('lucky-reset').onclick = function () {
+    if (lucky.spinning) return;
+    lucky.winners = [];
+    $('lucky-result').innerHTML = '';
+    lucky.pool = luckyPool();
+    luckyCentre();
+    luckyRender();
+  };
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('lucky').hidden) closeLucky(); });
+  window.addEventListener('resize', function () { if (!$('lucky').hidden) luckyDraw(); });
 
   // ── start ──────────────────────────────────────────────────────────────────
   restoreToken();
