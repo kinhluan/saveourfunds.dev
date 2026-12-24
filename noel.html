@@ -365,7 +365,7 @@ body.game-open{overflow:hidden}
 @media (max-width:820px),(orientation:portrait){.lucky-body{grid-template-columns:1fr;align-items:start}}
 .lucky-stage{display:flex;flex-direction:column;align-items:center;gap:clamp(14px,2.4vh,24px);min-width:0}
 .lucky-stage .wheel-wrap{width:min(100%,calc(100vh - 260px),640px);min-width:240px;margin:0}
-.lucky-stage .pointer{width:44px;height:56px;top:-10px}
+.lucky-stage .pointer{width:44px;height:56px;top:-14px;transform-origin:50% 32%}
 .lucky-stage .hub{font-size:clamp(13px,1.8vw,18px)}
 .lucky-stage .hub[disabled]{opacity:.85}
 .lucky-result{min-height:clamp(70px,10vh,96px);display:flex;align-items:center;justify-content:center;text-align:center}
@@ -513,7 +513,7 @@ body.game-open{overflow:hidden}
     <div class="lucky-stage">
       <div class="wheel-wrap">
         <canvas id="lucky-canvas" role="img" aria-label="Vòng quay may mắn"></canvas>
-        <svg class="pointer" viewBox="0 0 30 38" aria-hidden="true"><path d="M15 38L2 12a13 13 0 1 1 26 0z" fill="#C8102E" stroke="#F7F3EA" stroke-width="2.5"/><circle cx="15" cy="12" r="4" fill="#F7F3EA"/></svg>
+        <svg class="pointer" id="lucky-pointer" viewBox="0 0 30 38" aria-hidden="true"><path d="M15 38L2 12a13 13 0 1 1 26 0z" fill="#C8102E" stroke="#F7F3EA" stroke-width="2.5"/><circle cx="15" cy="12" r="4" fill="#F7F3EA"/></svg>
         <button type="button" class="hub" id="lucky-spin">Quay</button>
       </div>
       <div class="lucky-result" id="lucky-result" aria-live="polite"></div>
@@ -1061,7 +1061,7 @@ body.game-open{overflow:hidden}
     return f;
   }
 
-  function drawWheel(canvas, people, angle) {
+  function drawWheel(canvas, people, angle, pegs) {
     var size = canvas.clientWidth;
     if (!size) return;
     var dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -1101,6 +1101,23 @@ body.game-open{overflow:hidden}
       while (label.length > 1 && ctx.measureText(label).width > maxText) label = label.slice(0, -2) + '…';
       ctx.fillText(label, r - 16, 0);
       ctx.restore();
+    }
+    // Pegs on every border between slices: the pointer flicks over them.
+    if (pegs && people.length > 1) {
+      var pr = Math.max(3, Math.min(7, r * 0.022));
+      for (var k = 0; k < n; k++) {
+        var a = k * seg, px = Math.cos(a) * (r - pr - 6), py = Math.sin(a) * (r - pr - 6);
+        ctx.beginPath();
+        ctx.arc(px, py + 1, pr, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(0,0,0,.35)';
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(px, py, pr, 0, Math.PI * 2);
+        var g = ctx.createRadialGradient(px - pr / 3, py - pr / 3, pr / 5, px, py, pr);
+        g.addColorStop(0, '#FFF6DA'); g.addColorStop(0.5, '#E8B95A'); g.addColorStop(1, '#9A6B1F');
+        ctx.fillStyle = g;
+        ctx.fill();
+      }
     }
     ctx.restore();
     ctx.beginPath();
@@ -1422,7 +1439,7 @@ body.game-open{overflow:hidden}
     return Math.floor(Math.random() * n);
   }
 
-  function luckyDraw() { drawWheel($('lucky-canvas'), lucky.pool, lucky.angle); }
+  function luckyDraw() { drawWheel($('lucky-canvas'), lucky.pool, lucky.angle, true); }
 
   function luckyRender() {
     lucky.pool = luckyPool();
@@ -1458,6 +1475,26 @@ body.game-open{overflow:hidden}
     document.body.classList.remove('game-open');
   }
 
+  // A short wooden "tick" each time a peg passes the pointer.
+  var audio = null, lastTick = 0;
+  function tickSound() {
+    if (!audio) return;
+    var now = audio.currentTime;
+    if (now - lastTick < 0.035) return;
+    lastTick = now;
+    var osc = audio.createOscillator(), gain = audio.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(1500, now);
+    osc.frequency.exponentialRampToValueAtTime(500, now + 0.04);
+    gain.gain.setValueAtTime(0.18, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+    osc.connect(gain).connect(audio.destination);
+    osc.start(now);
+    osc.stop(now + 0.06);
+  }
+
+  // The spin: seven turns that slow down, one slice too far, then a roll back onto the winner.
+  // The pointer is a spring: every peg that passes knocks it aside, and it swings back.
   function luckySpin() {
     var pool = lucky.pool;
     if (lucky.spinning || !pool.length) return;
@@ -1467,20 +1504,50 @@ body.game-open{overflow:hidden}
     var result = $('lucky-result');
     result.innerHTML = '';
     result.append(el('p', 'msg-line', 'Quay quay quay…'));
+    try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch (e) { audio = null; }
 
     var index = luckyRandom(pool.length), winner = pool[index];
-    var seg = Math.PI * 2 / pool.length, jitter = (Math.random() - 0.5) * seg * 0.6;
+    var seg = Math.PI * 2 / pool.length, jitter = (Math.random() - 0.5) * seg * 0.5;
     var want = -(index * seg + seg / 2 + jitter);
-    var DURATION = reduceMotion ? 600 : 7000, turns = reduceMotion ? 0 : 7;
+    var overshoot = reduceMotion || pool.length < 2 ? 0 : seg;
+    var SPIN = reduceMotion ? 600 : 7000, PAUSE = 380, BACK = 1100, turns = reduceMotion ? 0 : 7;
     var delta = ((want - lucky.angle) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
-    var from = lucky.angle, distance = turns * Math.PI * 2 + delta, start = performance.now();
+    var from = lucky.angle, distance = turns * Math.PI * 2 + delta + overshoot, start = performance.now();
+    var pointer = $('lucky-pointer'), rot = 0, vel = 0, last = start;
+    var slot = Math.floor(lucky.angle / seg), landed = false;
 
-    function ease(now) {
-      var t = Math.min(1, (now - start) / DURATION);
-      lucky.angle = from + distance * (1 - Math.pow(1 - t, 4));
+    function frame(now) {
+      var t = now - start, dt = Math.min(1 / 30, (now - last) / 1000);
+      last = now;
+      if (t < SPIN) lucky.angle = from + distance * (1 - Math.pow(1 - t / SPIN, 4));
+      else if (t < SPIN + PAUSE) lucky.angle = from + distance;
+      else if (t < SPIN + PAUSE + BACK) {
+        var b = (t - SPIN - PAUSE) / BACK;
+        lucky.angle = from + distance - overshoot * (b < 0.5 ? 2 * b * b : 1 - Math.pow(-2 * b + 2, 2) / 2);
+      } else lucky.angle = from + distance - overshoot;
+
+      // A peg sits under the pointer whenever the angle crosses a multiple of one slice.
+      var now_slot = Math.floor(lucky.angle / seg);
+      if (now_slot !== slot && !reduceMotion) {
+        var dir = now_slot > slot ? 1 : -1;
+        rot = -dir * 24; // the wheel's rim drags the pointer tip along
+        vel = 0;
+        tickSound();
+      }
+      slot = now_slot;
+      vel += (-900 * rot - 20 * vel) * dt;
+      rot = Math.max(-34, Math.min(34, rot + vel * dt));
+      pointer.style.transform = 'translateX(-50%) rotate(' + rot.toFixed(2) + 'deg)';
       luckyDraw();
-      if (t < 1) { requestAnimationFrame(ease); return; }
-      lucky.angle %= Math.PI * 2;
+
+      var spinning = t < SPIN + PAUSE + BACK;
+      if (!spinning && !landed) { landed = true; announce(); }
+      if (spinning || Math.abs(rot) > 0.2 || Math.abs(vel) > 2) requestAnimationFrame(frame);
+      else { pointer.style.transform = ''; lucky.angle %= Math.PI * 2; }
+    }
+    requestAnimationFrame(frame);
+
+    function announce() {
       lucky.winners.push(winner);
       result.innerHTML = '';
       var card = el('div', 'lucky-win');
@@ -1496,7 +1563,6 @@ body.game-open{overflow:hidden}
         luckyRender();
       }, reduceMotion ? 300 : 2200);
     }
-    requestAnimationFrame(ease);
   }
 
   function confetti() {
