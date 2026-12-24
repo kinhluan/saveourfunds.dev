@@ -1537,16 +1537,33 @@ body.game-open{overflow:hidden}
 
     var index = luckyRandom(pool.length), winner = pool[index];
     var seg = Math.PI * 2 / pool.length, TAU = Math.PI * 2;
-    // The peg at the far edge of the winner's slice (in the direction of travel) sits under the
-    // pointer when the angle is -(index * seg). The wheel creeps up to it, the peg presses the
-    // pointer aside, then the pointer springs back and knocks the wheel back into the slice.
-    var peg = -(index * seg);
-    var SPIN = reduceMotion ? 600 : 7000, HOLD = reduceMotion ? 0 : 260, BOUNCE = reduceMotion ? 0 : 750;
-    var turns = reduceMotion ? 0 : 7;
-    var touch = Math.min(seg * 0.08, 0.04);                       // the peg's own width: it stops a hair short
-    var bounce = reduceMotion ? seg / 2 : seg * (0.22 + Math.random() * 0.2);
-    var from = lucky.angle;
-    var distance = turns * TAU + ((peg - from) % TAU + TAU) % TAU - (reduceMotion ? seg / 2 : touch);
+    function wrap(a) { return ((a + Math.PI) % TAU + TAU) % TAU - Math.PI; }
+
+    // Geometry, in css pixels, with the wheel's top centre as the origin (y down). The pointer swings
+    // about the dot in its head; pegs sit on a ring just inside the rim (see paintWheel).
+    var pointer = $('lucky-pointer'), canvas = $('lucky-canvas');
+    pointer.style.transform = '';
+    var R = canvas.clientWidth / 2, pegR = Math.max(3, Math.min(7, R * 0.022)), ring = R - pegR - 6;
+    var box = pointer.getBoundingClientRect(), wheelTop = canvas.getBoundingClientRect().top; // svg has no offsetTop
+    var pivotY = box.top - wheelTop + box.height * 0.13, reach = box.height * 0.87;
+    var clear = pegR + 2; // peg radius plus half the pointer's shaft
+    function pegAt(phi) { // phi: where the peg is on the wheel, from the top, clockwise
+      var x = ring * Math.sin(phi), y = R - ring * Math.cos(phi) - pivotY, d = Math.sqrt(x * x + y * y);
+      return { a: Math.atan2(x, y), d: d, s: Math.asin(Math.min(1, clear / d)) };
+    }
+    // How far a peg can travel past the top before it slips off the pointer's tip.
+    var slip = 0;
+    while (slip < 0.6 && pegAt(slip).d < reach) slip += 0.002;
+
+    // Peg `index` closes the winner's slice on the side the wheel turns towards. The wheel stops with
+    // that peg just past the top, the pointer bent over it, then the pointer springs back and knocks
+    // the wheel back into the slice.
+    var stopPast = reduceMotion ? -seg / 2 : Math.min(slip * 0.6, seg * 0.45);
+    var settle = reduceMotion ? 0 : seg * (0.3 + Math.random() * 0.15) + stopPast;
+    var SPIN = reduceMotion ? 600 : 7000, HOLD = reduceMotion ? 0 : 320, BOUNCE = reduceMotion ? 0 : 900;
+    var turns = reduceMotion ? 0 : 7, END = SPIN + HOLD + BOUNCE;
+    var from = lucky.angle, target = -(index * seg) + stopPast;
+    var distance = turns * TAU + ((target - from) % TAU + TAU) % TAU;
     var stop = from + distance, start = performance.now();
     // Speed builds up over the first moment, then the wheel coasts down (no jump at the start).
     var ACCEL = reduceMotion ? 0 : 900, top = distance / (ACCEL / 2 + (SPIN - ACCEL) / 4);
@@ -1555,9 +1572,11 @@ body.game-open{overflow:hidden}
       var u = (t - ACCEL) / (SPIN - ACCEL);
       return top * ACCEL / 2 + top * (SPIN - ACCEL) / 4 * (1 - Math.pow(1 - u, 4));
     }
-    var pointer = $('lucky-pointer'), rot = 0, vel = 0, last = start;
-    var slot = Math.floor(lucky.angle / seg), landed = false, released = false;
-    var BEND = 30, zone = seg * 0.45, END = SPIN + HOLD + BOUNCE;
+
+    var beta = 0, omega = 0, last = start, prevAngle = lucky.angle, landed = false;
+    var sides = {};   // which side of each nearby peg the pointer is on: +1 right, -1 left
+    var touching = {}; // pegs pressing the pointer last frame
+    var MAX_BEND = 0.7;
 
     function frame(now) {
       var t = now - start, dt = Math.min(1 / 30, (now - last) / 1000);
@@ -1566,38 +1585,48 @@ body.game-open{overflow:hidden}
       else if (t < SPIN + HOLD) lucky.angle = stop;
       else if (t < END) {
         var b = (t - SPIN - HOLD) / BOUNCE;
-        lucky.angle = stop - (bounce - touch) * (1 - Math.pow(1 - b, 3));
-      } else lucky.angle = stop - (reduceMotion ? 0 : bounce - touch);
+        lucky.angle = stop - settle * (1 - Math.pow(1 - b, 3));
+      } else lucky.angle = stop - settle;
+      var dir = lucky.angle > prevAngle ? 1 : lucky.angle < prevAngle ? -1 : 0;
+      prevAngle = lucky.angle;
 
-      // A peg passes the pointer whenever the angle crosses a multiple of one slice.
-      var now_slot = Math.floor(lucky.angle / seg);
-      if (now_slot !== slot && !reduceMotion) {
-        rot = -(now_slot > slot ? 1 : -1) * 24; // the rim drags the pointer tip along
-        vel = 0;
-        tickSound();
-      }
-      slot = now_slot;
-      vel += (-900 * rot - 20 * vel) * dt;
-      rot = Math.max(-34, Math.min(34, rot + vel * dt));
+      // The pointer is a spring pulling back to straight down…
+      omega += (-900 * beta - 20 * omega) * dt;
+      beta += omega * dt;
 
-      // The last peg: while it closes in, it pushes the pointer over and holds it there.
-      if (!reduceMotion && t < SPIN + HOLD) {
-        var gap = peg + Math.round((lucky.angle - peg) / TAU) * TAU - lucky.angle;
-        if (gap >= 0 && gap < zone) {
-          var press = -BEND * (1 - Math.max(0, gap - touch) / (zone - touch));
-          if (press < rot) { rot = press; vel = 0; }
+      // …and pegs push it aside. A peg in the pointer's way pushes it to the side it was already on.
+      if (!reduceMotion) {
+        var k0 = Math.round(-lucky.angle / seg), now_touching = {};
+        for (var j = -3; j <= 3; j++) {
+          var k = ((k0 + j) % pool.length + pool.length) % pool.length;
+          var phi = wrap(lucky.angle + k * seg);
+          if (Math.abs(phi) > 0.8) { delete sides[k]; continue; }
+          var p = pegAt(phi), inReach = p.d < reach + clear * 0.5;
+          var side = sides[k] || dir || 1;
+          var crossed = (beta - p.a) * side < 0;
+          if (inReach && (Math.abs(beta - p.a) < p.s || crossed)) {
+            beta = p.a + side * p.s; // pressed against the peg
+            omega = 0;
+            now_touching[k] = true;
+          } else if (crossed && sides[k]) {
+            // A fast peg went right past within one frame: flick the pointer the way it was dragged.
+            beta = side * Math.min(MAX_BEND, Math.abs(beta) + 0.35);
+            omega = 0;
+            tickSound();
+          } else if (touching[k]) {
+            tickSound(); // the peg let go of the tip
+          }
+          if (Math.abs(beta - p.a) > 1e-4) sides[k] = beta > p.a ? 1 : -1;
         }
-      } else if (!released && !reduceMotion) {
-        released = true; // the pointer snaps back and flicks the wheel the other way
-        vel = 260;
-        tickSound();
+        touching = now_touching;
+        beta = Math.max(-MAX_BEND, Math.min(MAX_BEND, beta));
       }
-      pointer.style.transform = 'translateX(-50%) rotate(' + rot.toFixed(2) + 'deg)';
+      pointer.style.transform = 'translateX(-50%) rotate(' + (-beta * 180 / Math.PI).toFixed(2) + 'deg)';
       luckyDraw();
 
       var spinning = t < END;
       if (!spinning && !landed) { landed = true; announce(); }
-      if (spinning || Math.abs(rot) > 0.2 || Math.abs(vel) > 2) requestAnimationFrame(frame);
+      if (spinning || Math.abs(beta) > 0.003 || Math.abs(omega) > 0.03) requestAnimationFrame(frame);
       else { pointer.style.transform = ''; lucky.angle %= TAU; }
     }
     requestAnimationFrame(frame);
