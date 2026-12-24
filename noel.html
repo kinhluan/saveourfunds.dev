@@ -1545,24 +1545,35 @@ body.game-open{overflow:hidden}
     pointer.style.transform = '';
     var R = canvas.clientWidth / 2, pegR = Math.max(3, Math.min(7, R * 0.022)), ring = R - pegR - 6;
     var box = pointer.getBoundingClientRect(), wheelTop = canvas.getBoundingClientRect().top; // svg has no offsetTop
-    var pivotY = box.top - wheelTop + box.height * 0.13, reach = box.height * 0.87;
+    var pivotY = box.top - wheelTop + box.height * 0.13, reach = 0;
     var clear = pegR + 2; // peg radius plus half the pointer's shaft
     function pegAt(phi) { // phi: where the peg is on the wheel, from the top, clockwise
       var x = ring * Math.sin(phi), y = R - ring * Math.cos(phi) - pivotY, d = Math.sqrt(x * x + y * y);
       return { a: Math.atan2(x, y), d: d, s: Math.asin(Math.min(1, clear / d)) };
     }
+    // The pointer catches pegs at the pegs' own height (its tip runs over them), so a peg lets go
+    // once it has moved a little past the top, as on a real prize wheel.
+    reach = pegAt(0).d + pegR * 0.9;
+    var MAX_BEND = 0.7; // radians the pointer can bend before a peg slides under its tip
+    function holds(p, side) { return p.d < reach && Math.abs(p.a + side * p.s) <= MAX_BEND; }
     // How far a peg can travel past the top before it slips off the pointer's tip.
     var slip = 0;
-    while (slip < 0.6 && pegAt(slip).d < reach) slip += 0.002;
+    while (slip < 0.6 && holds(pegAt(slip), 1)) slip += 0.002;
 
-    // Peg `index` closes the winner's slice on the side the wheel turns towards. The wheel stops with
-    // that peg just past the top, the pointer bent over it, then the pointer springs back and knocks
-    // the wheel back into the slice.
+    // Peg k closes slice k on the side the wheel turns towards. The wheel runs one person past the
+    // winner and stops with the peg after that person just past the top, the pointer bent over it.
+    // Then the pointer springs back and the wheel rolls back one person, over the winner's peg, into
+    // the winner's slice.
+    var past = reduceMotion || pool.length < 3 ? 0 : 1;
     var stopPast = reduceMotion ? -seg / 2 : Math.min(slip * 0.6, seg * 0.45);
-    var settle = reduceMotion ? 0 : seg * (0.3 + Math.random() * 0.15) + stopPast;
-    var SPIN = reduceMotion ? 600 : 7000, HOLD = reduceMotion ? 0 : 320, BOUNCE = reduceMotion ? 0 : 900;
+    // Where the wheel finally rests: the winner's peg must have slipped past the pointer, yet the
+    // pointer stays well inside the winner's slice.
+    var lo = slip * 1.15, hi = seg * 0.8;
+    var rest = lo < hi ? lo + Math.random() * (hi - lo) : seg * 0.5;
+    var settle = reduceMotion ? 0 : past * seg + rest + stopPast;
+    var SPIN = reduceMotion ? 600 : 7000, HOLD = reduceMotion ? 0 : 320, BOUNCE = reduceMotion ? 0 : (past ? 1500 : 900);
     var turns = reduceMotion ? 0 : 7, END = SPIN + HOLD + BOUNCE;
-    var from = lucky.angle, target = -(index * seg) + stopPast;
+    var from = lucky.angle, target = -((index - past) * seg) + stopPast;
     var distance = turns * TAU + ((target - from) % TAU + TAU) % TAU;
     var stop = from + distance, start = performance.now();
     // Speed builds up over the first moment, then the wheel coasts down (no jump at the start).
@@ -1574,9 +1585,9 @@ body.game-open{overflow:hidden}
     }
 
     var beta = 0, omega = 0, last = start, prevAngle = lucky.angle, landed = false;
-    var sides = {};   // which side of each nearby peg the pointer is on: +1 right, -1 left
+    var sides = {};    // which side of each nearby peg the pointer is on: +1 right, -1 left
+    var lastPhi = {};  // where each nearby peg was last frame
     var touching = {}; // pegs pressing the pointer last frame
-    var MAX_BEND = 0.7;
 
     function frame(now) {
       var t = now - start, dt = Math.min(1 / 30, (now - last) / 1000);
@@ -1585,7 +1596,9 @@ body.game-open{overflow:hidden}
       else if (t < SPIN + HOLD) lucky.angle = stop;
       else if (t < END) {
         var b = (t - SPIN - HOLD) / BOUNCE;
-        lucky.angle = stop - settle * (1 - Math.pow(1 - b, 3));
+        // Rolling back one person: eases in and out. Just a bounce: eases out.
+        var e = past ? (b < 0.5 ? 2 * b * b : 1 - Math.pow(-2 * b + 2, 2) / 2) : 1 - Math.pow(1 - b, 3);
+        lucky.angle = stop - settle * e;
       } else lucky.angle = stop - settle;
       var dir = lucky.angle > prevAngle ? 1 : lucky.angle < prevAngle ? -1 : 0;
       prevAngle = lucky.angle;
@@ -1596,30 +1609,33 @@ body.game-open{overflow:hidden}
 
       // …and pegs push it aside. A peg in the pointer's way pushes it to the side it was already on.
       if (!reduceMotion) {
-        var k0 = Math.round(-lucky.angle / seg), now_touching = {};
+        beta = Math.max(-MAX_BEND, Math.min(MAX_BEND, beta));
+        var k0 = Math.round(-lucky.angle / seg), nowTouching = {}, seen = {};
         for (var j = -3; j <= 3; j++) {
           var k = ((k0 + j) % pool.length + pool.length) % pool.length;
+          if (seen[k]) continue;
+          seen[k] = true;
           var phi = wrap(lucky.angle + k * seg);
-          if (Math.abs(phi) > 0.8) { delete sides[k]; continue; }
-          var p = pegAt(phi), inReach = p.d < reach + clear * 0.5;
-          var side = sides[k] || dir || 1;
-          var crossed = (beta - p.a) * side < 0;
-          if (inReach && (Math.abs(beta - p.a) < p.s || crossed)) {
-            beta = p.a + side * p.s; // pressed against the peg
+          var p = pegAt(phi);
+          var side = sides[k] || (beta >= p.a ? 1 : -1);
+          if (holds(p, side) && ((beta - p.a) * side < p.s)) {
+            beta = p.a + side * p.s; // pressed against the peg (or dragged back to its side)
             omega = 0;
-            now_touching[k] = true;
-          } else if (crossed && sides[k]) {
-            // A fast peg went right past within one frame: flick the pointer the way it was dragged.
-            beta = side * Math.min(MAX_BEND, Math.abs(beta) + 0.35);
+            nowTouching[k] = true;
+          } else if (lastPhi[k] !== undefined && lastPhi[k] * phi < 0 && Math.abs(phi - lastPhi[k]) < 1) {
+            // A fast peg went right under the pointer within one frame: flick it the way the peg went.
+            var way = phi > lastPhi[k] ? 1 : -1;
+            beta = way * Math.min(MAX_BEND, Math.max(way * beta, 0) + 0.35);
             omega = 0;
             tickSound();
           } else if (touching[k]) {
             tickSound(); // the peg let go of the tip
           }
-          if (Math.abs(beta - p.a) > 1e-4) sides[k] = beta > p.a ? 1 : -1;
+          lastPhi[k] = phi;
+          sides[k] = beta >= p.a ? 1 : -1;
         }
-        touching = now_touching;
-        beta = Math.max(-MAX_BEND, Math.min(MAX_BEND, beta));
+        for (var old in lastPhi) if (!seen[old]) { delete lastPhi[old]; delete sides[old]; }
+        touching = nowTouching;
       }
       pointer.style.transform = 'translateX(-50%) rotate(' + (-beta * 180 / Math.PI).toFixed(2) + 'deg)';
       luckyDraw();
