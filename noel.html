@@ -1570,21 +1570,23 @@ body.game-open{overflow:hidden}
     var slip = 0;
     while (slip < 0.6 && holds(pegAt(slip), 1)) slip += 0.002;
 
-    // Peg k closes slice k on the side the wheel turns towards. The wheel runs one person past the
-    // winner and stops with the peg after that person just past the top, the pointer bent over it.
-    // Then the pointer springs back and the wheel rolls back one person, over the winner's peg, into
-    // the winner's slice.
-    var past = reduceMotion || pool.length < 3 ? 0 : 1;
+    // Peg k closes slice k on the side the wheel turns towards. The wheel runs 1, 2 or 3 people past
+    // the winner and stops with the next peg just past the top, the pointer bent over it. Then the
+    // pointer springs back and the wheel rolls back those people, over the winner's peg, into the
+    // winner's slice.
+    var past = reduceMotion ? 0 : Math.min(1 + luckyRandom(3), pool.length - 2);
+    if (past < 0) past = 0;
     var stopPast = reduceMotion ? -seg / 2 : Math.min(slip * 0.6, seg * 0.45);
     // Where the wheel finally rests: the winner's peg must have slipped past the pointer, yet the
     // pointer stays well inside the winner's slice.
     var lo = slip * 1.15, hi = seg - slip * 1.15;
     var rest = lo < hi ? lo + Math.random() * (hi - lo) : seg * 0.5;
     var settle = reduceMotion ? 0 : past * seg + rest + stopPast;
-    var SPIN = reduceMotion ? 600 : 7000, HOLD = 0, BOUNCE = reduceMotion ? 0 : (past ? 1900 : 1300);
+    var SPIN = reduceMotion ? 600 : 7000, HOLD = 0, BOUNCE = reduceMotion ? 0 : (past ? 1900 + (past - 1) * 700 : 1300);
     // The roll-back is a critically damped spring: the pointer's push gets it going quickly, then it
-    // slows down smoothly onto the rest point, with no overshoot and no sudden stop.
-    var K = 5.5, settleEnd = 1 - (1 + K * BOUNCE / 1000) * Math.exp(-K * BOUNCE / 1000);
+    // slows down smoothly onto the rest point, with no overshoot and no sudden stop. Longer roll-backs
+    // get a softer spring.
+    var K = 5.5 - Math.max(0, past - 1) * 1.1, settleEnd = 1 - (1 + K * BOUNCE / 1000) * Math.exp(-K * BOUNCE / 1000);
     function rollBack(ms) { var x = K * ms / 1000; return (1 - (1 + x) * Math.exp(-x)) / settleEnd; }
     var turns = reduceMotion ? 0 : 7, END = SPIN + HOLD + BOUNCE;
     var from = lucky.angle, target = -((index - past) * seg) + stopPast;
