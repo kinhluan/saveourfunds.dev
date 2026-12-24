@@ -1468,9 +1468,11 @@ body.game-open{overflow:hidden}
     ctx.drawImage(luckyArt.canvas, -px / 2, -px / 2);
   }
 
-  function luckyRender() {
-    lucky.pool = luckyPool();
-    var left = lucky.pool.length, total = (desk.people || []).length;
+  // keepWheel: update the count and the winners list but leave the wheel as it is, so the winner's
+  // slice stays under the pointer until the next spin.
+  function luckyRender(keepWheel) {
+    if (!keepWheel) lucky.pool = luckyPool();
+    var left = luckyPool().length, total = (desk.people || []).length;
     $('lucky-left').textContent = left
       ? left + '/' + total + ' người còn trên vòng quay. Bấm QUAY để tìm người may mắn!'
       : 'Ai cũng trúng quà rồi! 🎉';
@@ -1484,7 +1486,12 @@ body.game-open{overflow:hidden}
       list.append(li);
     });
     $('lucky-reset').hidden = !lucky.winners.length;
-    luckyDraw();
+    if (!keepWheel) luckyDraw();
+  }
+
+  // At rest the pointer sits in the middle of a slice, never on a peg.
+  function luckyCentre() {
+    if (lucky.pool.length) lucky.angle = -Math.PI / lucky.pool.length;
   }
 
   function openLucky() {
@@ -1494,6 +1501,8 @@ body.game-open{overflow:hidden}
     $('lucky-result').innerHTML = '';
     document.body.classList.add('game-open');
     $('lucky').hidden = false;
+    lucky.pool = luckyPool();
+    if (!lucky.spinning) luckyCentre();
     luckyRender();
     $('lucky-spin').focus();
   }
@@ -1525,8 +1534,9 @@ body.game-open{overflow:hidden}
   // The spin: seven turns that slow down, one slice too far, then a roll back onto the winner.
   // The pointer is a spring: every peg that passes knocks it aside, and it swings back.
   function luckySpin() {
+    if (lucky.spinning || !luckyPool().length) return;
+    if (lucky.pool.length !== luckyPool().length) { lucky.pool = luckyPool(); luckyCentre(); luckyDraw(); }
     var pool = lucky.pool;
-    if (lucky.spinning || !pool.length) return;
     lucky.spinning = true;
     $('lucky-spin').disabled = true;
     $('lucky-close').disabled = true;
@@ -1568,20 +1578,20 @@ body.game-open{overflow:hidden}
     var stopPast = reduceMotion ? -seg / 2 : Math.min(slip * 0.6, seg * 0.45);
     // Where the wheel finally rests: the winner's peg must have slipped past the pointer, yet the
     // pointer stays well inside the winner's slice.
-    var lo = slip * 1.15, hi = seg * 0.8;
+    var lo = slip * 1.15, hi = seg - slip * 1.15;
     var rest = lo < hi ? lo + Math.random() * (hi - lo) : seg * 0.5;
     var settle = reduceMotion ? 0 : past * seg + rest + stopPast;
-    var SPIN = reduceMotion ? 600 : 7000, HOLD = reduceMotion ? 0 : 320, BOUNCE = reduceMotion ? 0 : (past ? 1500 : 900);
+    var SPIN = reduceMotion ? 600 : 7000, HOLD = reduceMotion ? 0 : 140, BOUNCE = reduceMotion ? 0 : (past ? 1700 : 1000);
     var turns = reduceMotion ? 0 : 7, END = SPIN + HOLD + BOUNCE;
     var from = lucky.angle, target = -((index - past) * seg) + stopPast;
     var distance = turns * TAU + ((target - from) % TAU + TAU) % TAU;
     var stop = from + distance, start = performance.now();
     // Speed builds up over the first moment, then the wheel coasts down (no jump at the start).
-    var ACCEL = reduceMotion ? 0 : 900, top = distance / (ACCEL / 2 + (SPIN - ACCEL) / 4);
+    var ACCEL = reduceMotion ? 0 : 900, top = distance / (ACCEL / 2 + (SPIN - ACCEL) / 3);
     function spun(t) {
       if (t < ACCEL) return top * t * t / (2 * ACCEL);
       var u = (t - ACCEL) / (SPIN - ACCEL);
-      return top * ACCEL / 2 + top * (SPIN - ACCEL) / 4 * (1 - Math.pow(1 - u, 4));
+      return top * ACCEL / 2 + top * (SPIN - ACCEL) / 3 * (1 - Math.pow(1 - u, 3));
     }
 
     var beta = 0, omega = 0, last = start, prevAngle = lucky.angle, landed = false;
@@ -1596,16 +1606,17 @@ body.game-open{overflow:hidden}
       else if (t < SPIN + HOLD) lucky.angle = stop;
       else if (t < END) {
         var b = (t - SPIN - HOLD) / BOUNCE;
-        // Rolling back one person: eases in and out. Just a bounce: eases out.
-        var e = past ? (b < 0.5 ? 2 * b * b : 1 - Math.pow(-2 * b + 2, 2) / 2) : 1 - Math.pow(1 - b, 3);
+        var e = 0.5 - 0.5 * Math.cos(Math.PI * b); // starts and ends at rest, no sudden change of speed
         lucky.angle = stop - settle * e;
       } else lucky.angle = stop - settle;
       var dir = lucky.angle > prevAngle ? 1 : lucky.angle < prevAngle ? -1 : 0;
       prevAngle = lucky.angle;
 
       // The pointer is a spring pulling back to straight down…
-      omega += (-900 * beta - 20 * omega) * dt;
-      beta += omega * dt;
+      for (var n = Math.ceil(dt / 0.004), h = dt / n, q = 0; q < n; q++) {
+        omega += (-650 * beta - 26 * omega) * h;
+        beta += omega * h;
+      }
 
       // …and pegs push it aside. A peg in the pointer's way pushes it to the side it was already on.
       if (!reduceMotion) {
@@ -1660,8 +1671,8 @@ body.game-open{overflow:hidden}
       setTimeout(function () {
         lucky.spinning = false;
         $('lucky-close').disabled = false;
-        luckyRender();
-      }, reduceMotion ? 300 : 2200);
+        luckyRender(true);
+      }, reduceMotion ? 300 : 1200);
     }
   }
 
@@ -1695,6 +1706,8 @@ body.game-open{overflow:hidden}
     if (lucky.spinning) return;
     lucky.winners = [];
     $('lucky-result').innerHTML = '';
+    lucky.pool = luckyPool();
+    luckyCentre();
     luckyRender();
   };
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('lucky').hidden) closeLucky(); });
