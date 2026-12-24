@@ -1570,25 +1570,48 @@ body.game-open{overflow:hidden}
     var slip = 0;
     while (slip < 0.6 && holds(pegAt(slip), 1)) slip += 0.002;
 
-    // Peg k closes slice k on the side the wheel turns towards. The wheel runs 1, 2 or 3 people past
-    // the winner and stops with the next peg just past the top, the pointer bent over it. Then the
-    // pointer springs back and the wheel rolls back those people, over the winner's peg, into the
-    // winner's slice.
-    var past = reduceMotion ? 0 : Math.min(1 + luckyRandom(3), pool.length - 2);
-    if (past < 0) past = 0;
+    // Peg k closes slice k on the side the wheel turns towards. The wheel rolls back 2 or 3 times,
+    // 2 or 3 people each time, so it first runs that many people past the winner and stops with the
+    // next peg just past the top, the pointer bent over it. The pointer springs back and the wheel
+    // settles on that person; then every 2 seconds it rolls back again, until it rests on the winner.
+    var steps = [];
+    if (!reduceMotion) {
+      for (var n = 2 + luckyRandom(2); n > 0; n--) steps.push(2 + luckyRandom(2));
+      // A small wheel cannot go that far round: shorten or drop steps until it fits.
+      var room = pool.length - 2;
+      while (steps.length && steps.reduce(function (a, b) { return a + b; }, 0) > room) {
+        if (steps[steps.length - 1] > 1) steps[steps.length - 1]--; else steps.pop();
+      }
+    }
+    var past = steps.reduce(function (a, b) { return a + b; }, 0);
     var stopPast = reduceMotion ? -seg / 2 : Math.min(slip * 0.6, seg * 0.45);
-    // Where the wheel finally rests: the winner's peg must have slipped past the pointer, yet the
-    // pointer stays well inside the winner's slice.
+    // A rest point keeps the pointer clear of both pegs of its slice.
     var lo = slip * 1.15, hi = seg - slip * 1.15;
-    var rest = lo < hi ? lo + Math.random() * (hi - lo) : seg * 0.5;
-    var settle = reduceMotion ? 0 : past * seg + rest + stopPast;
-    var SPIN = reduceMotion ? 600 : 7000, HOLD = 0, BOUNCE = reduceMotion ? 0 : (past ? 1900 + (past - 1) * 700 : 1300);
-    // The roll-back is a critically damped spring: the pointer's push gets it going quickly, then it
-    // slows down smoothly onto the rest point, with no overshoot and no sudden stop. Longer roll-backs
-    // get a softer spring.
-    var K = 5.5 - Math.max(0, past - 1) * 1.1, settleEnd = 1 - (1 + K * BOUNCE / 1000) * Math.exp(-K * BOUNCE / 1000);
-    function rollBack(ms) { var x = K * ms / 1000; return (1 - (1 + x) * Math.exp(-x)) / settleEnd; }
-    var turns = reduceMotion ? 0 : 7, END = SPIN + HOLD + BOUNCE;
+    function restIn() { return lo < hi ? lo + Math.random() * (hi - lo) : seg * 0.5; }
+    var SPIN = reduceMotion ? 600 : 7000, PAUSE = 2000;
+    // Each move is a critically damped spring: it gets going quickly, then slows smoothly onto its
+    // rest point, with no overshoot and no sudden stop.
+    function damped(u, k) { return (1 - (1 + k * u) * Math.exp(-k * u)) / (1 - (1 + k) * Math.exp(-k)); }
+    // Moves after the spin, as offsets back from where the spin stops.
+    var moves = [], at = SPIN, back = 0, gone = 0;
+    for (var m = 0; m <= steps.length; m++) {
+      if (m > 0) gone += steps[m - 1];
+      var to = stopPast + gone * seg + restIn();
+      var dur = reduceMotion ? 0 : m === 0 ? 1000 : 1300 + steps[m - 1] * 250;
+      moves.push({ start: at, end: at + dur, from: back, to: to });
+      back = to;
+      at += dur + (m < steps.length ? PAUSE : 0);
+    }
+    var END = reduceMotion ? SPIN : at, settle = back;
+    function afterSpin(t) {
+      for (var q = 0; q < moves.length; q++) {
+        var mv = moves[q];
+        if (t < mv.start) return mv.from;
+        if (t < mv.end) return mv.from + (mv.to - mv.from) * damped((t - mv.start) / (mv.end - mv.start), 5);
+      }
+      return settle;
+    }
+    var turns = reduceMotion ? 0 : 7;
     var from = lucky.angle, target = -((index - past) * seg) + stopPast;
     var distance = turns * TAU + ((target - from) % TAU + TAU) % TAU;
     var stop = from + distance, start = performance.now();
@@ -1609,11 +1632,7 @@ body.game-open{overflow:hidden}
       var t = now - start, dt = Math.min(1 / 30, (now - last) / 1000);
       last = now;
       if (t < SPIN) lucky.angle = from + spun(t);
-      else if (t < SPIN + HOLD) lucky.angle = stop;
-      else if (t < END) {
-        var b = (t - SPIN - HOLD) / BOUNCE;
-        lucky.angle = stop - settle * rollBack(b * BOUNCE);
-      } else lucky.angle = stop - settle;
+      else lucky.angle = stop - (reduceMotion ? 0 : afterSpin(t));
       var dir = lucky.angle > prevAngle ? 1 : lucky.angle < prevAngle ? -1 : 0;
       prevAngle = lucky.angle;
 
