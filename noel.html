@@ -1581,7 +1581,11 @@ body.game-open{overflow:hidden}
     var lo = slip * 1.15, hi = seg - slip * 1.15;
     var rest = lo < hi ? lo + Math.random() * (hi - lo) : seg * 0.5;
     var settle = reduceMotion ? 0 : past * seg + rest + stopPast;
-    var SPIN = reduceMotion ? 600 : 7000, HOLD = reduceMotion ? 0 : 140, BOUNCE = reduceMotion ? 0 : (past ? 1700 : 1000);
+    var SPIN = reduceMotion ? 600 : 7000, HOLD = 0, BOUNCE = reduceMotion ? 0 : (past ? 1900 : 1300);
+    // The roll-back is a critically damped spring: the pointer's push gets it going quickly, then it
+    // slows down smoothly onto the rest point, with no overshoot and no sudden stop.
+    var K = 5.5, settleEnd = 1 - (1 + K * BOUNCE / 1000) * Math.exp(-K * BOUNCE / 1000);
+    function rollBack(ms) { var x = K * ms / 1000; return (1 - (1 + x) * Math.exp(-x)) / settleEnd; }
     var turns = reduceMotion ? 0 : 7, END = SPIN + HOLD + BOUNCE;
     var from = lucky.angle, target = -((index - past) * seg) + stopPast;
     var distance = turns * TAU + ((target - from) % TAU + TAU) % TAU;
@@ -1606,8 +1610,7 @@ body.game-open{overflow:hidden}
       else if (t < SPIN + HOLD) lucky.angle = stop;
       else if (t < END) {
         var b = (t - SPIN - HOLD) / BOUNCE;
-        var e = 0.5 - 0.5 * Math.cos(Math.PI * b); // starts and ends at rest, no sudden change of speed
-        lucky.angle = stop - settle * e;
+        lucky.angle = stop - settle * rollBack(b * BOUNCE);
       } else lucky.angle = stop - settle;
       var dir = lucky.angle > prevAngle ? 1 : lucky.angle < prevAngle ? -1 : 0;
       prevAngle = lucky.angle;
@@ -1635,8 +1638,10 @@ body.game-open{overflow:hidden}
             nowTouching[k] = true;
           } else if (lastPhi[k] !== undefined && lastPhi[k] * phi < 0 && Math.abs(phi - lastPhi[k]) < 1) {
             // A fast peg went right under the pointer within one frame: flick it the way the peg went.
+            // The peg slid under the tip, so the pointer ends up on the side the peg came from.
             var way = phi > lastPhi[k] ? 1 : -1;
             beta = way * Math.min(MAX_BEND, Math.max(way * beta, 0) + 0.35);
+            if ((beta - p.a) * -way < p.s) beta = p.a - way * p.s;
             omega = 0;
             tickSound();
           } else if (touching[k]) {
