@@ -1406,13 +1406,10 @@ body.game-open{overflow:hidden}
   }
 
   // ── lucky wheel ────────────────────────────────────────────────────────────
-  // Organizers spin everyone who joined to hand out Santa's prizes. Whoever wins leaves the wheel, so
-  // nobody wins twice; the winners are kept in this browser (localStorage) so a reload loses nothing.
-  var LUCKY_KEY = 'noel-lucky-2026';
+  // Organizers spin everyone who joined to hand out Santa's prizes. Whoever wins leaves the wheel for
+  // the next spin. Nothing is saved: a reload, or "Quay lại từ đầu", puts everyone back.
   var lucky = { angle: 0, spinning: false, winners: [] };
-  try { lucky.winners = JSON.parse(localStorage.getItem(LUCKY_KEY) || '[]') || []; } catch (e) { lucky.winners = []; }
 
-  function luckySave() { try { localStorage.setItem(LUCKY_KEY, JSON.stringify(lucky.winners)); } catch (e) {} }
   function luckyWon(id) { return lucky.winners.some(function (w) { return w.id === id; }); }
   function luckyPool() { return (desk.people || []).filter(function (p) { return !luckyWon(p.id); }); }
 
@@ -1451,7 +1448,7 @@ body.game-open{overflow:hidden}
     $('lucky-result').innerHTML = '';
     document.body.classList.add('game-open');
     $('lucky').hidden = false;
-    requestAnimationFrame(luckyRender);
+    luckyRender();
     $('lucky-spin').focus();
   }
 
@@ -1484,8 +1481,7 @@ body.game-open{overflow:hidden}
       luckyDraw();
       if (t < 1) { requestAnimationFrame(ease); return; }
       lucky.angle %= Math.PI * 2;
-      lucky.winners.push({ id: winner.id, name: winner.name, picture: winner.picture, number: winner.number });
-      luckySave();
+      lucky.winners.push(winner);
       result.innerHTML = '';
       var card = el('div', 'lucky-win');
       var text = el('span', null, 'Chúc mừng người may mắn!');
@@ -1530,9 +1526,8 @@ body.game-open{overflow:hidden}
   $('lucky-close').onclick = closeLucky;
   $('lucky-spin').onclick = luckySpin;
   $('lucky-reset').onclick = function () {
-    if (lucky.spinning || !confirm('Xoá danh sách đã trúng và đưa mọi người trở lại vòng quay?')) return;
+    if (lucky.spinning) return;
     lucky.winners = [];
-    luckySave();
     $('lucky-result').innerHTML = '';
     luckyRender();
   };
